@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>六轴机器人离线运动学参数标定软件｜算法汇报</title>
 <link rel="icon" href="data:," />
 <style>
@@ -191,6 +191,12 @@
   .status-warn { color: var(--orange); font-weight: 900; }
   .footer { padding: 40px; text-align: center; color: var(--muted); }
   .mobile-menu { display: none; }
+  .mobile-topbar,
+  .mobile-pager,
+  .mobile-overlay,
+  .mobile-more,
+  .drawer-close { display: none; }
+  [hidden] { display: none !important; }
   body.presentation .sidebar { display: none; }
   body.presentation .topbar { left: 0; }
   body.presentation .content { margin-left: 0; scroll-snap-type: y mandatory; }
@@ -208,8 +214,253 @@
     .hero-grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     .bar-row { grid-template-columns: 110px 1fr 82px; }
   }
+  @media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
+    :root {
+      --mobile-top-height: 56px;
+      --mobile-pager-height: 52px;
+    }
+    html { scroll-padding-top: calc(var(--mobile-top-height) + env(safe-area-inset-top) + 10px); }
+    html, body { max-width: 100%; overflow-x: clip; }
+    body.modal-open { overflow: hidden; }
+    table { display: block; max-width: 100%; overflow-x: auto; }
+    .status-pass, .status-warn { overflow-wrap: anywhere; }
+    .topbar { display: none; }
+    .progress {
+      top: env(safe-area-inset-top);
+      z-index: 1180;
+      height: 3px;
+    }
+    .mobile-topbar {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 1150;
+      height: calc(var(--mobile-top-height) + env(safe-area-inset-top));
+      padding:
+        env(safe-area-inset-top)
+        calc(8px + env(safe-area-inset-right))
+        0
+        calc(8px + env(safe-area-inset-left));
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto 44px;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink);
+      background: color-mix(in srgb, var(--surface), transparent 10%);
+      border-bottom: 1px solid color-mix(in srgb, var(--line), transparent 25%);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, .08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .mobile-icon-button {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 24px;
+      line-height: 1;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mobile-icon-button:active { background: var(--surface-2); transform: scale(.96); }
+    .mobile-title {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -.01em;
+    }
+    .mobile-page {
+      min-width: 48px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .content {
+      margin-left: 0;
+      padding-top: calc(var(--mobile-top-height) + env(safe-area-inset-top));
+      padding-bottom: calc(var(--mobile-pager-height) + env(safe-area-inset-bottom) + 34px);
+    }
+    .section {
+      width: min(100% - 24px, 920px);
+      scroll-margin-top: calc(var(--mobile-top-height) + env(safe-area-inset-top) + 10px);
+    }
+    .hero {
+      min-height: calc(100svh - var(--mobile-top-height) - env(safe-area-inset-top));
+      padding: 62px 28px;
+    }
+    body.presentation .content { padding-top: calc(var(--mobile-top-height) + env(safe-area-inset-top)); }
+    body.presentation .section {
+      width: min(100% - 24px, 920px);
+      min-height: calc(100svh - var(--mobile-top-height) - env(safe-area-inset-top));
+      padding: 42px 0;
+    }
+    body.presentation .hero { width: 100%; padding-left: 28px; padding-right: 28px; }
+    .sidebar {
+      display: block !important;
+      inset: 0 auto 0 0;
+      z-index: 1300;
+      width: min(86vw, 320px);
+      padding:
+        calc(18px + env(safe-area-inset-top))
+        16px
+        calc(24px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+      transform: translateX(-105%);
+      visibility: hidden;
+      transition: transform .25s ease, visibility .25s;
+      box-shadow: 18px 0 50px rgba(2, 12, 27, .28);
+      overscroll-behavior: contain;
+    }
+    body.menu-open .sidebar { transform: translateX(0); visibility: visible; }
+    .drawer-close {
+      position: absolute;
+      top: calc(8px + env(safe-area-inset-top));
+      right: 8px;
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border: 0;
+      border-radius: 12px;
+      background: rgba(255,255,255,.10);
+      color: #fff;
+      font-size: 25px;
+      cursor: pointer;
+    }
+    .side-title { padding-right: 38px; }
+    .nav-link { min-height: 44px; align-items: center; }
+    .mobile-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1220;
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: rgba(3, 11, 24, .48);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      cursor: default;
+    }
+    .mobile-pager {
+      position: fixed;
+      left: 50%;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 1120;
+      transform: translateX(-50%);
+      height: var(--mobile-pager-height);
+      display: grid;
+      grid-template-columns: 52px minmax(64px, auto) 52px;
+      align-items: center;
+      overflow: hidden;
+      color: var(--ink);
+      background: color-mix(in srgb, var(--surface), transparent 8%);
+      border: 1px solid color-mix(in srgb, var(--line), transparent 15%);
+      border-radius: 18px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, .16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    body.menu-open .mobile-pager,
+    body.mobile-more-open .mobile-pager {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 8px);
+    }
+    .pager-button {
+      width: 52px;
+      height: 52px;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 31px;
+      line-height: 1;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pager-button:active:not(:disabled) { background: var(--surface-2); }
+    .pager-button:disabled { opacity: .28; cursor: default; }
+    .pager-status {
+      padding: 0 12px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .mobile-more {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 1300;
+      display: block;
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 14px;
+      color: var(--ink);
+      background: color-mix(in srgb, var(--surface), transparent 3%);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 24px 70px rgba(3, 11, 24, .32);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .mobile-more-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 0 4px 8px 12px;
+      font-weight: 850;
+    }
+    .mobile-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mobile-action {
+      min-height: 58px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 1px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mobile-action:active:not(:disabled) { transform: scale(.98); }
+    .mobile-action:disabled { opacity: .48; cursor: default; }
+    .mobile-action-label { font-size: 14px; font-weight: 800; }
+    .mobile-action-status { color: var(--muted); font-size: 11px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    :root { --mobile-top-height: 48px; --mobile-pager-height: 46px; }
+    .mobile-topbar { grid-template-columns: 44px 1fr auto 44px; }
+    .mobile-title { font-size: 0; }
+    .mobile-title::after { content: "机器人标定"; font-size: 14px; }
+    .mobile-pager { height: 46px; }
+    .pager-button { height: 46px; }
+    .mobile-more { max-width: 560px; }
+    .mobile-more-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .hero { padding-top: 42px; padding-bottom: 42px; }
+  }
   @media print {
-    .sidebar, .topbar, .progress { display: none !important; }
+    .sidebar, .topbar, .progress, .mobile-topbar, .mobile-pager, .mobile-overlay, .mobile-more { display: none !important; }
     .content { margin-left: 0; padding-top: 0; }
     .section, .hero { width: 100%; min-height: auto; page-break-before: always; padding: 28px 20px; }
     .hero { color: #fff !important; print-color-adjust: exact; }
@@ -220,6 +471,7 @@
 <body>
 <div class="progress" id="progress"></div>
 <aside class="sidebar" id="sidebar">
+  <button class="drawer-close" id="drawerCloseBtn" type="button" aria-label="关闭目录">×</button>
   <div class="side-title">六轴机器人离线运动学参数标定软件</div>
   <div class="side-meta">算法原理、实现方法与工程验证<br>陆成洋 · 陆星宏</div>
   <nav id="nav"></nav>
@@ -230,11 +482,47 @@
     <button class="control" id="presentBtn">演示模式</button>
     <button class="control" id="prevBtn">上一节</button>
     <button class="control" id="nextBtn">下一节</button>
-    <button class="control" id="themeBtn">深色</button>
+    <button class="control" id="themeBtn">浅色</button>
     <button class="control" id="fullBtn">全屏</button>
     <button class="control" onclick="window.print()">打印/PDF</button>
   </div>
 </header>
+<header class="mobile-topbar" aria-label="移动端导航">
+  <button class="mobile-icon-button" id="mobileMenuBtn" type="button" aria-label="打开目录" aria-controls="sidebar" aria-expanded="false">☰</button>
+  <div class="mobile-title">六轴机器人标定</div>
+  <div class="mobile-page" id="mobileTopPage" aria-live="polite">0/23</div>
+  <button class="mobile-icon-button" id="mobileMoreBtn" type="button" aria-label="更多功能" aria-controls="mobileMoreMenu" aria-expanded="false">⋯</button>
+</header>
+<button class="mobile-overlay" id="mobileOverlay" type="button" aria-label="关闭弹出菜单" hidden></button>
+<nav class="mobile-pager" aria-label="移动端翻页">
+  <button class="pager-button" id="mobilePrevBtn" type="button" aria-label="上一页">‹</button>
+  <span class="pager-status" id="mobileBottomPage" aria-live="polite">0/23</span>
+  <button class="pager-button" id="mobileNextBtn" type="button" aria-label="下一页">›</button>
+</nav>
+<section class="mobile-more" id="mobileMoreMenu" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" hidden>
+  <div class="mobile-more-head">
+    <span id="mobileMoreTitle">更多功能</span>
+    <button class="mobile-icon-button" id="mobileMoreCloseBtn" type="button" aria-label="关闭更多功能">×</button>
+  </div>
+  <div class="mobile-more-grid">
+    <button class="mobile-action" id="mobilePresentBtn" type="button">
+      <span class="mobile-action-label">演示模式</span>
+      <span class="mobile-action-status" id="mobilePresentStatus">当前：阅读模式</span>
+    </button>
+    <button class="mobile-action" id="mobileThemeBtn" type="button">
+      <span class="mobile-action-label" id="mobileThemeLabel">切换为浅色</span>
+      <span class="mobile-action-status" id="mobileThemeStatus">当前：深色</span>
+    </button>
+    <button class="mobile-action" id="mobileFullBtn" type="button">
+      <span class="mobile-action-label">全屏</span>
+      <span class="mobile-action-status" id="mobileFullStatus">进入全屏显示</span>
+    </button>
+    <button class="mobile-action" id="mobilePrintBtn" type="button">
+      <span class="mobile-action-label">打印 / PDF</span>
+      <span class="mobile-action-status">打开系统打印界面</span>
+    </button>
+  </div>
+</section>
 <main class="content">
 
 <section class="section hero" id="s0" data-title="封面">
@@ -641,60 +929,334 @@
   const sections = [...document.querySelectorAll('.section')];
   const nav = document.getElementById('nav');
   const progress = document.getElementById('progress');
+  const sidebar = document.getElementById('sidebar');
+  const mobileMedia = window.matchMedia('(max-width: 768px), (max-height: 500px) and (orientation: landscape)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mobileOverlay = document.getElementById('mobileOverlay');
+  const mobileMoreMenu = document.getElementById('mobileMoreMenu');
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+  const mobileMoreBtn = document.getElementById('mobileMoreBtn');
+  const mobilePrevBtn = document.getElementById('mobilePrevBtn');
+  const mobileNextBtn = document.getElementById('mobileNextBtn');
+  const mobileTopPage = document.getElementById('mobileTopPage');
+  const mobileBottomPage = document.getElementById('mobileBottomPage');
+  const desktopPresentBtn = document.getElementById('presentBtn');
+  const desktopThemeBtn = document.getElementById('themeBtn');
+  const desktopFullBtn = document.getElementById('fullBtn');
+  const mobilePresentBtn = document.getElementById('mobilePresentBtn');
+  const mobileThemeBtn = document.getElementById('mobileThemeBtn');
+  const mobileFullBtn = document.getElementById('mobileFullBtn');
   let currentIndex = 0;
+  let navigationTarget = null;
+  let navigationTimer = null;
+  let lastFocusedElement = null;
+  let touchStart = null;
+
+  function getHashIndex() {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    return sections.findIndex(section => section.id === id);
+  }
+
+  const initialHashIndex = getHashIndex();
+  if (initialHashIndex >= 0) currentIndex = initialHashIndex;
 
   sections.forEach((s, i) => {
     const a = document.createElement('a');
     a.href = '#' + s.id;
     a.className = 'nav-link';
     a.innerHTML = `<span class="nav-no">${String(i).padStart(2,'0')}</span><span>${s.dataset.title}</span>`;
-    a.addEventListener('click', () => document.body.classList.remove('menu-open'));
+    a.addEventListener('click', event => {
+      event.preventDefault();
+      closeAllOverlays(false);
+      navigateTo(i, { historyMode: 'push' });
+    });
     nav.appendChild(a);
   });
   const links = [...document.querySelectorAll('.nav-link')];
 
+  function pageLabel(index) {
+    return `${index}/${sections.length}`;
+  }
+
+  function updateNavigationState(index, { replaceHash = false } = {}) {
+    currentIndex = Math.min(sections.length - 1, Math.max(0, index));
+    links.forEach((link, i) => {
+      const active = i === currentIndex;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+
+    const label = pageLabel(currentIndex);
+    mobileTopPage.textContent = label;
+    mobileBottomPage.textContent = label;
+    mobileTopPage.setAttribute('aria-label', `章节编号 ${currentIndex}，共 ${sections.length} 页`);
+    mobileBottomPage.setAttribute('aria-label', `章节编号 ${currentIndex}，共 ${sections.length} 页`);
+    mobilePrevBtn.disabled = currentIndex === 0;
+    mobileNextBtn.disabled = currentIndex === sections.length - 1;
+
+    if (replaceHash) {
+      const nextHash = '#' + sections[currentIndex].id;
+      if (window.location.hash !== nextHash && !(currentIndex === 0 && !window.location.hash)) {
+        history.replaceState({ section: sections[currentIndex].id }, '', nextHash);
+      }
+    }
+  }
+
+  function navigateTo(index, { historyMode = 'push', behavior } = {}) {
+    const targetIndex = Math.min(sections.length - 1, Math.max(0, index));
+    const target = sections[targetIndex];
+    const nextHash = '#' + target.id;
+    const scrollBehavior = behavior || (reducedMotion.matches ? 'auto' : 'smooth');
+    navigationTarget = targetIndex;
+    window.clearTimeout(navigationTimer);
+    updateNavigationState(targetIndex);
+
+    if (historyMode === 'push' && window.location.hash !== nextHash) {
+      history.pushState({ section: target.id }, '', nextHash);
+    } else if (historyMode === 'replace' && window.location.hash !== nextHash) {
+      history.replaceState({ section: target.id }, '', nextHash);
+    }
+
+    target.scrollIntoView({
+      behavior: scrollBehavior,
+      block: 'start'
+    });
+    navigationTimer = window.setTimeout(() => {
+      navigationTarget = null;
+      updateNavigationState(targetIndex);
+    }, scrollBehavior === 'smooth' ? 1800 : 0);
+  }
+
   const observer = new IntersectionObserver(entries => {
     entries.forEach(e => {
-      if (e.isIntersecting) {
-        currentIndex = sections.indexOf(e.target);
-        links.forEach((l, i) => l.classList.toggle('active', i === currentIndex));
+      if (e.isIntersecting && navigationTarget === null) {
+        updateNavigationState(sections.indexOf(e.target), { replaceHash: true });
       }
     });
   }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
   sections.forEach(s => observer.observe(s));
 
   function go(delta) {
-    currentIndex = Math.min(sections.length - 1, Math.max(0, currentIndex + delta));
-    sections[currentIndex].scrollIntoView({behavior:'smooth', block:'start'});
+    navigateTo(currentIndex + delta, { historyMode: 'push' });
   }
+
   document.getElementById('prevBtn').onclick = () => go(-1);
   document.getElementById('nextBtn').onclick = () => go(1);
-  document.getElementById('menuBtn').onclick = () => document.body.classList.toggle('menu-open');
-  document.getElementById('presentBtn').onclick = (e) => {
-    document.body.classList.toggle('presentation');
-    e.target.textContent = document.body.classList.contains('presentation') ? '阅读模式' : '演示模式';
-    sections[currentIndex].scrollIntoView({behavior:'smooth', block:'start'});
+  mobilePrevBtn.onclick = () => go(-1);
+  mobileNextBtn.onclick = () => go(1);
+
+  function syncOverlayState() {
+    const drawerOpen = document.body.classList.contains('menu-open');
+    const moreOpen = document.body.classList.contains('mobile-more-open');
+    const anyOpen = drawerOpen || moreOpen;
+    mobileOverlay.hidden = !anyOpen;
+    document.body.classList.toggle('modal-open', anyOpen);
+    mobileMenuBtn.setAttribute('aria-expanded', String(drawerOpen));
+    mobileMoreBtn.setAttribute('aria-expanded', String(moreOpen));
+    sidebar.setAttribute('aria-hidden', String(mobileMedia.matches && !drawerOpen));
+  }
+
+  function openDrawer() {
+    closeMore(false);
+    lastFocusedElement = document.activeElement;
+    document.body.classList.add('menu-open');
+    sidebar.setAttribute('role', 'dialog');
+    sidebar.setAttribute('aria-modal', 'true');
+    sidebar.setAttribute('aria-label', '汇报目录');
+    syncOverlayState();
+    window.setTimeout(() => document.getElementById('drawerCloseBtn').focus({ preventScroll: true }), 260);
+  }
+
+  function closeDrawer(restoreFocus = true) {
+    const wasOpen = document.body.classList.contains('menu-open');
+    document.body.classList.remove('menu-open');
+    sidebar.removeAttribute('role');
+    sidebar.removeAttribute('aria-modal');
+    sidebar.removeAttribute('aria-label');
+    syncOverlayState();
+    if (wasOpen && restoreFocus && lastFocusedElement instanceof HTMLElement) lastFocusedElement.focus();
+  }
+
+  function openMore() {
+    closeDrawer(false);
+    lastFocusedElement = document.activeElement;
+    mobileMoreMenu.hidden = false;
+    document.body.classList.add('mobile-more-open');
+    syncOverlayState();
+    window.setTimeout(() => document.getElementById('mobileMoreCloseBtn').focus({ preventScroll: true }), 160);
+  }
+
+  function closeMore(restoreFocus = true) {
+    const wasOpen = document.body.classList.contains('mobile-more-open');
+    document.body.classList.remove('mobile-more-open');
+    mobileMoreMenu.hidden = true;
+    syncOverlayState();
+    if (wasOpen && restoreFocus && lastFocusedElement instanceof HTMLElement) lastFocusedElement.focus();
+  }
+
+  function closeAllOverlays(restoreFocus = true) {
+    const restoreTarget = lastFocusedElement;
+    closeDrawer(false);
+    closeMore(false);
+    if (restoreFocus && restoreTarget instanceof HTMLElement) restoreTarget.focus();
+  }
+
+  mobileMenuBtn.onclick = openDrawer;
+  document.getElementById('drawerCloseBtn').onclick = () => closeDrawer();
+  mobileMoreBtn.onclick = openMore;
+  document.getElementById('mobileMoreCloseBtn').onclick = () => closeMore();
+  mobileOverlay.onclick = () => closeAllOverlays();
+  document.getElementById('menuBtn').onclick = () => {
+    if (mobileMedia.matches) openDrawer();
+    else document.body.classList.toggle('menu-open');
   };
-  document.getElementById('themeBtn').onclick = (e) => {
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
-    e.target.textContent = dark ? '深色' : '浅色';
+
+  function setPresentation(enabled) {
+    document.body.classList.toggle('presentation', enabled);
+    desktopPresentBtn.textContent = enabled ? '阅读模式' : '演示模式';
+    mobilePresentBtn.querySelector('.mobile-action-label').textContent = enabled ? '阅读模式' : '演示模式';
+    document.getElementById('mobilePresentStatus').textContent = enabled ? '当前：演示模式' : '当前：阅读模式';
+    sections[currentIndex].scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  desktopPresentBtn.onclick = () => setPresentation(!document.body.classList.contains('presentation'));
+  mobilePresentBtn.onclick = () => {
+    setPresentation(!document.body.classList.contains('presentation'));
+    closeMore();
   };
-  document.getElementById('fullBtn').onclick = () => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-    else document.exitFullscreen?.();
+
+  function setTheme(theme) {
+    const dark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    desktopThemeBtn.textContent = dark ? '浅色' : '深色';
+    document.getElementById('mobileThemeLabel').textContent = dark ? '切换为浅色' : '切换为深色';
+    document.getElementById('mobileThemeStatus').textContent = dark ? '当前：深色' : '当前：浅色';
+  }
+
+  function toggleTheme() {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+
+  desktopThemeBtn.onclick = toggleTheme;
+  mobileThemeBtn.onclick = toggleTheme;
+  setTheme('dark');
+
+  function fullscreenSupported() {
+    return Boolean(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  }
+
+  async function toggleFullscreen() {
+    try {
+      const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fullscreenElement) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) await exit.call(document);
+      } else {
+        const request = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+        if (request) await request.call(document.documentElement);
+      }
+    } catch (error) {
+      console.info('Fullscreen is unavailable in this browser context.', error);
+    }
+  }
+
+  function updateFullscreenState() {
+    const fullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    desktopFullBtn.textContent = fullscreen ? '退出全屏' : '全屏';
+    mobileFullBtn.querySelector('.mobile-action-label').textContent = fullscreen ? '退出全屏' : '全屏';
+    document.getElementById('mobileFullStatus').textContent = fullscreen ? '当前：全屏显示' : '进入全屏显示';
+  }
+
+  if (!fullscreenSupported()) {
+    desktopFullBtn.disabled = true;
+    desktopFullBtn.title = '当前浏览器不支持网页全屏';
+    mobileFullBtn.disabled = true;
+    document.getElementById('mobileFullStatus').textContent = '当前浏览器不支持';
+  } else {
+    desktopFullBtn.onclick = toggleFullscreen;
+    mobileFullBtn.onclick = toggleFullscreen;
+  }
+  document.addEventListener('fullscreenchange', updateFullscreenState);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenState);
+  document.getElementById('mobilePrintBtn').onclick = () => {
+    closeMore(false);
+    window.setTimeout(() => window.print(), 0);
   };
+
   window.addEventListener('scroll', () => {
     const h = document.documentElement.scrollHeight - innerHeight;
     progress.style.width = (h > 0 ? scrollY / h * 100 : 0) + '%';
   });
+
+  function trapFocus(event, container) {
+    const focusable = [...container.querySelectorAll('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      .filter(element => !element.hidden && element.getClientRects().length);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   window.addEventListener('keydown', e => {
     if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.key === 'Escape') {
+      closeAllOverlays();
+      return;
+    }
+    if (e.key === 'Tab' && document.body.classList.contains('menu-open')) {
+      trapFocus(e, sidebar);
+      return;
+    }
+    if (e.key === 'Tab' && document.body.classList.contains('mobile-more-open')) {
+      trapFocus(e, mobileMoreMenu);
+      return;
+    }
+    if (document.body.classList.contains('modal-open')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
-    if (e.key.toLowerCase() === 'p') document.getElementById('presentBtn').click();
-    if (e.key.toLowerCase() === 'f') document.getElementById('fullBtn').click();
+    if (e.key.toLowerCase() === 'p') desktopPresentBtn.click();
+    if (e.key.toLowerCase() === 'f' && !desktopFullBtn.disabled) desktopFullBtn.click();
   });
+
+  document.querySelector('.content').addEventListener('touchstart', event => {
+    if (event.touches.length !== 1 || document.body.classList.contains('modal-open')) return;
+    touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  }, { passive: true });
+
+  document.querySelector('.content').addEventListener('touchend', event => {
+    if (!touchStart || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - touchStart.x;
+    const dy = event.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.35) go(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  function handleHistoryNavigation() {
+    const index = getHashIndex();
+    navigateTo(index >= 0 ? index : 0, { historyMode: 'none', behavior: 'auto' });
+  }
+
+  window.addEventListener('popstate', handleHistoryNavigation);
+  window.addEventListener('hashchange', handleHistoryNavigation);
+  mobileMedia.addEventListener('change', () => {
+    closeAllOverlays(false);
+    syncOverlayState();
+  });
+
+  updateNavigationState(currentIndex);
+  syncOverlayState();
+  if (initialHashIndex >= 0) {
+    window.requestAnimationFrame(() => {
+      sections[initialHashIndex].scrollIntoView({ behavior: 'auto', block: 'start' });
+    });
+  }
 </script>
 </body>
 </html>
