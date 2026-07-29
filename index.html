@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>六轴机器人离线运动学参数标定软件｜算法汇报</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --bg: #f5f8fc;
+    --surface: #ffffff;
+    --surface-2: #eef4fb;
+    --ink: #10233f;
+    --muted: #61728a;
+    --line: #d7e1ee;
+    --primary: #0d4f91;
+    --primary-2: #1b74c9;
+    --teal: #0f8b8d;
+    --green: #238a57;
+    --orange: #d97706;
+    --red: #c2414b;
+    --shadow: 0 14px 36px rgba(16, 35, 63, .10);
+    --radius: 18px;
+    --nav-width: 272px;
+  }
+  [data-theme="dark"] {
+    --bg: #08111f;
+    --surface: #0f1b2d;
+    --surface-2: #13243a;
+    --ink: #eaf2fb;
+    --muted: #9fb0c4;
+    --line: #243a55;
+    --primary: #5aa9f4;
+    --primary-2: #78bcff;
+    --teal: #5ec8c8;
+    --green: #68d391;
+    --orange: #f6ad55;
+    --red: #fc8181;
+    --shadow: 0 18px 42px rgba(0, 0, 0, .34);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--bg);
+    font-family: Inter, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+    line-height: 1.68;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; }
+  .progress {
+    position: fixed; left: 0; top: 0; z-index: 1000;
+    height: 4px; width: 0; background: linear-gradient(90deg, var(--primary-2), var(--teal));
+  }
+  .topbar {
+    position: fixed; top: 0; left: var(--nav-width); right: 0; z-index: 800;
+    height: 58px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; border-bottom: 1px solid color-mix(in srgb, var(--line), transparent 20%);
+    background: color-mix(in srgb, var(--surface), transparent 8%);
+    backdrop-filter: blur(14px);
+  }
+  .brand { font-weight: 800; letter-spacing: .02em; color: var(--primary); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .control {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 10px; padding: 8px 11px; cursor: pointer;
+  }
+  .control:hover { border-color: var(--primary-2); transform: translateY(-1px); }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; width: var(--nav-width); z-index: 900;
+    padding: 22px 16px; overflow-y: auto;
+    background: linear-gradient(180deg, #082f5f 0%, #0b457f 58%, #0c315b 100%);
+    color: #fff;
+  }
+  .side-title { font-size: 18px; font-weight: 800; line-height: 1.35; margin: 8px 8px 18px; }
+  .side-meta { font-size: 12px; opacity: .72; margin: 0 8px 18px; }
+  .nav-link {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 9px 10px; margin: 3px 0; border-radius: 10px;
+    font-size: 13px; color: rgba(255,255,255,.78);
+  }
+  .nav-link:hover, .nav-link.active { color: #fff; background: rgba(255,255,255,.12); }
+  .nav-no { opacity: .62; min-width: 24px; font-variant-numeric: tabular-nums; }
+  .content { margin-left: var(--nav-width); padding-top: 58px; }
+  .section {
+    width: min(1180px, calc(100vw - var(--nav-width) - 52px));
+    margin: 0 auto; padding: 68px 0 28px;
+    min-height: 76vh;
+  }
+  .section + .section { border-top: 1px solid color-mix(in srgb, var(--line), transparent 28%); }
+  .hero {
+    width: auto; max-width: none; min-height: calc(100vh - 58px); margin: 0;
+    padding: 86px clamp(42px, 6vw, 92px);
+    color: #fff;
+    background:
+      radial-gradient(circle at 82% 22%, rgba(83,184,255,.27), transparent 28%),
+      radial-gradient(circle at 68% 78%, rgba(30,205,180,.18), transparent 25%),
+      linear-gradient(135deg, #072b55 0%, #0c4e8c 52%, #082b4e 100%);
+    position: relative; overflow: hidden;
+  }
+  .hero:after {
+    content: ""; position: absolute; width: 520px; height: 520px; right: -120px; bottom: -170px;
+    border: 1px solid rgba(255,255,255,.22); border-radius: 50%; box-shadow: 0 0 0 58px rgba(255,255,255,.035), 0 0 0 118px rgba(255,255,255,.025);
+  }
+  .hero-grid { display: grid; grid-template-columns: minmax(0,1.18fr) minmax(330px,.82fr); gap: 56px; align-items: center; position: relative; z-index: 2; }
+  .hero h1 { font-size: clamp(42px, 5.3vw, 76px); line-height: 1.12; margin: 0 0 22px; letter-spacing: -.035em; }
+  .hero p { font-size: clamp(17px, 1.7vw, 23px); opacity: .87; max-width: 790px; }
+  .hero-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 34px; opacity: .9; }
+  .hero-meta span { border-left: 3px solid #69d5ca; padding-left: 11px; }
+  .hero-panel {
+    border: 1px solid rgba(255,255,255,.18); border-radius: 24px; padding: 28px;
+    background: rgba(255,255,255,.08); backdrop-filter: blur(8px);
+    box-shadow: 0 28px 80px rgba(0,0,0,.22);
+  }
+  .hero-panel h3 { margin-top: 0; font-size: 18px; }
+  .hero-flow { display: grid; gap: 10px; }
+  .hero-flow div { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.09); }
+  .hero-flow b { color: #9ee8df; }
+  .kicker { color: var(--primary); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 3vw, 46px); line-height: 1.2; margin: 8px 0 18px; letter-spacing: -.025em; }
+  h3 { font-size: 21px; margin: 0 0 10px; }
+  h4 { font-size: 16px; margin: 0 0 7px; }
+  .lead { font-size: 18px; color: var(--muted); max-width: 920px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; box-shadow: 0 8px 24px rgba(16,35,63,.045);
+  }
+  .card.soft { background: var(--surface-2); box-shadow: none; }
+  .card.primary { border-top: 4px solid var(--primary-2); }
+  .card.teal { border-top: 4px solid var(--teal); }
+  .card.orange { border-top: 4px solid var(--orange); }
+  .card.green { border-top: 4px solid var(--green); }
+  .metric { font-size: 34px; font-weight: 900; letter-spacing: -.03em; color: var(--primary); }
+  .metric small { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .callout {
+    margin: 20px 0; padding: 18px 20px; border-left: 5px solid var(--primary-2);
+    background: color-mix(in srgb, var(--primary-2), transparent 92%); border-radius: 0 14px 14px 0;
+  }
+  .callout.reason { border-left-color: var(--teal); background: color-mix(in srgb, var(--teal), transparent 92%); }
+  .callout.warn { border-left-color: var(--orange); background: color-mix(in srgb, var(--orange), transparent 91%); }
+  .callout.limit { border-left-color: var(--red); background: color-mix(in srgb, var(--red), transparent 92%); }
+  .tag { display: inline-block; padding: 5px 9px; border-radius: 999px; background: var(--surface-2); color: var(--primary); border: 1px solid var(--line); font-size: 12px; font-weight: 700; margin: 2px 3px 2px 0; }
+  .flow { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; margin: 24px 0; }
+  .flow-node {
+    flex: 1 1 135px; min-width: 130px; position: relative;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px; text-align: center; font-size: 13px; font-weight: 750;
+  }
+  .flow-node:not(:last-child):after { content: "→"; position: absolute; right: -16px; top: 50%; transform: translateY(-50%); color: var(--primary-2); font-weight: 900; z-index: 4; }
+  .diagram {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px; overflow-x: auto;
+  }
+  .loop { display: grid; grid-template-columns: 1fr 64px 1fr 64px 1fr; align-items: center; gap: 8px; min-width: 920px; }
+  .loop .box { min-height: 112px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); font-weight: 700; }
+  .arrow { text-align: center; color: var(--primary-2); font-size: 30px; font-weight: 900; }
+  .return { grid-column: 1 / -1; text-align: center; color: var(--teal); font-weight: 800; padding-top: 8px; }
+  table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 14px; background: var(--surface); }
+  th, td { padding: 13px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--primary); background: var(--surface-2); font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  .formula {
+    font-family: "Cambria Math", "Times New Roman", serif; font-size: 20px; line-height: 1.7;
+    padding: 18px 20px; background: #0a2846; color: #f1f8ff; border-radius: 16px; overflow-x: auto;
+  }
+  [data-theme="dark"] .formula { background: #050d18; }
+  .bars { display: grid; gap: 14px; }
+  .bar-row { display: grid; grid-template-columns: 160px 1fr 100px; gap: 12px; align-items: center; }
+  .bar-track { height: 16px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary-2), var(--teal)); }
+  .bar-fill.nominal { background: linear-gradient(90deg, var(--red), var(--orange)); }
+  .bar-value { font-variant-numeric: tabular-nums; font-weight: 800; }
+  .split {
+    display: grid; grid-template-columns: 4fr 1fr; min-height: 90px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin: 18px 0;
+  }
+  .train { background: color-mix(in srgb, var(--primary-2), transparent 80%); display: flex; align-items: center; justify-content: center; font-weight: 850; }
+  .valid { background: color-mix(in srgb, var(--teal), transparent 72%); display: flex; align-items: center; justify-content: center; font-weight: 850; }
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; margin: 10px 0; }
+  summary { cursor: pointer; padding: 15px 0; font-weight: 800; color: var(--primary); }
+  .steps { counter-reset: step; display: grid; gap: 14px; }
+  .step { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: start; }
+  .step:before { counter-increment: step; content: counter(step); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--primary); font-weight: 900; }
+  .speaker {
+    margin-top: 22px; padding: 16px 18px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--primary), transparent 25%); background: color-mix(in srgb, var(--primary), transparent 95%);
+  }
+  .speaker b { color: var(--primary); }
+  .status-pass { color: var(--green); font-weight: 900; }
+  .status-warn { color: var(--orange); font-weight: 900; }
+  .footer { padding: 40px; text-align: center; color: var(--muted); }
+  .mobile-menu { display: none; }
+  body.presentation .sidebar { display: none; }
+  body.presentation .topbar { left: 0; }
+  body.presentation .content { margin-left: 0; scroll-snap-type: y mandatory; }
+  body.presentation .section { width: min(1280px, calc(100vw - 60px)); min-height: calc(100vh - 58px); padding: 54px 0; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: center; }
+  body.presentation .hero { width: 100%; max-width: none; padding-left: clamp(42px, 6vw, 92px); padding-right: clamp(42px, 6vw, 92px); }
+  @media (max-width: 980px) {
+    :root { --nav-width: 0px; }
+    .sidebar { transform: translateX(-100%); transition: transform .25s ease; width: 286px; }
+    body.menu-open .sidebar { transform: translateX(0); }
+    .topbar { left: 0; padding-left: 14px; }
+    .mobile-menu { display: inline-block; }
+    .content { margin-left: 0; }
+    .section { width: min(100% - 30px, 920px); }
+    .hero { padding: 76px 28px; }
+    .hero-grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 110px 1fr 82px; }
+  }
+  @media print {
+    .sidebar, .topbar, .progress { display: none !important; }
+    .content { margin-left: 0; padding-top: 0; }
+    .section, .hero { width: 100%; min-height: auto; page-break-before: always; padding: 28px 20px; }
+    .hero { color: #fff !important; print-color-adjust: exact; }
+    details { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="side-title">六轴机器人离线运动学参数标定软件</div>
+  <div class="side-meta">算法原理、实现方法与工程验证<br>陆成洋 · 陆星宏</div>
+  <nav id="nav"></nav>
+</aside>
+<header class="topbar">
+  <div><button class="control mobile-menu" id="menuBtn">目录</button> <span class="brand">算法技术汇报</span></div>
+  <div class="controls">
+    <button class="control" id="presentBtn">演示模式</button>
+    <button class="control" id="prevBtn">上一节</button>
+    <button class="control" id="nextBtn">下一节</button>
+    <button class="control" id="themeBtn">深色</button>
+    <button class="control" id="fullBtn">全屏</button>
+    <button class="control" onclick="window.print()">打印/PDF</button>
+  </div>
+</header>
+<main class="content">
+
+<section class="section hero" id="s0" data-title="封面">
+  <div class="hero-grid">
+    <div>
+      <h1>六轴机器人离线运动学参数标定软件</h1>
+      <p>从标准 DH 建模、激光坐标系配准、非线性最小二乘参数辨识，到留出验证、稳定性分析与 GUI 工程封装。</p>
+      <div class="hero-meta">
+        <span>汇报人：陆成洋、陆星宏</span>
+        <span>定位：L1 离线运动学标定原型</span>
+        <span>结论：PASS_OFFLINE_INTERNAL</span>
+      </div>
+    </div>
+    <div class="hero-panel">
+      <h3>核心方法链</h3>
+      <div class="hero-flow">
+        <div><b>01</b> 50 组关节角与激光 XYZ 数据审计</div>
+        <div><b>02</b> 标准 DH 正运动学与有效 TCP 模型</div>
+        <div><b>03</b> Kabsch / SVD 刚体点云配准</div>
+        <div><b>04</b> 带边界非线性最小二乘与多起点</div>
+        <div><b>05</b> 留出验证、重复划分与可辨识性诊断</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s1" data-title="汇报结论先行">
+  <div class="kicker">Executive summary</div>
+  <h2>先说结论：我们完成了什么</h2>
+  <p class="lead">我们没有发明新的基础数学公式，而是针对这台六轴机器人，把运动学建模、测量坐标系处理、参数选择、数值优化、内部验证和软件封装组合成了一套可运行、可复现、边界清晰的离线标定原型。</p>
+  <div class="grid-4">
+    <div class="card primary"><div class="metric">13.3679 <small>mm</small></div><b>原始名义模型 RMS</b><p class="muted">刚体配准后仍存在的整体位置误差。</p></div>
+    <div class="card green"><div class="metric">0.5244 <small>mm</small></div><b>7 参数全数据 RMS</b><p class="muted">参数少、解释清晰、固定留出表现好。</p></div>
+    <div class="card teal"><div class="metric">0.3909 <small>mm</small></div><b>18 参数全数据 RMS</b><p class="muted">自由度更多，对当前 50 点拟合能力更强。</p></div>
+    <div class="card orange"><div class="metric">10 <small>次</small></div><b>重复划分验证</b><p class="muted">检查模型是否依赖某一次偶然的数据划分。</p></div>
+  </div>
+  <div class="callout limit"><b>结论边界：</b>当前 PASS 只代表同一批 50 点数据上的离线内部验收通过，不代表控制器参数已经认证，也不代表真实机器人在独立新姿态下必然提高精度。</div>
+  <div class="speaker"><b>汇报口径：</b>先把“已经做成什么”和“还不能证明什么”同时说清楚，避免导师误以为软件已经能够直接写入机器人。</div>
+</section>
+
+<section class="section" id="s2" data-title="问题定义与输入">
+  <div class="kicker">Problem definition</div>
+  <h2>标定问题本质：从观测结果反推模型偏差</h2>
+  <div class="grid-2">
+    <div>
+      <div class="flow">
+        <div class="flow-node">已知六轴关节角</div>
+        <div class="flow-node">正运动学预测 XYZ</div>
+        <div class="flow-node">与激光实测比较</div>
+        <div class="flow-node">反推参数修正量</div>
+      </div>
+      <div class="callout reason"><b>为什么不是直接补 XYZ？</b><br>固定补偿一个 XYZ 只对某个局部点有效；我们希望找到造成工作空间误差的底层运动学参数，使修正能随姿态变化正确传播。</div>
+    </div>
+    <div class="card">
+      <h3>三类核心输入</h3>
+      <table>
+        <tr><th>输入</th><th>尺寸</th><th>作用</th></tr>
+        <tr><td>六轴关节角</td><td>50×6</td><td>描述 50 个采集姿态，每行是 J1～J6。</td></tr>
+        <tr><td>激光实测 XYZ</td><td>50×3</td><td>每行对应同一姿态下的实际测量位置。</td></tr>
+        <tr><td>名义参数</td><td>1 套</td><td>P1～P7、名义减速比、耦合比，作为模型起点。</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="callout"><b>“候选参数”不是 50 行数据中的一行。</b>它是优化器当前尝试的一整套修正量；同一套候选参数会同时应用到全部 50 个姿态。</div>
+</section>
+
+<section class="section" id="s3" data-title="任务边界">
+  <div class="kicker">Scope</div>
+  <h2>任务边界：第一版做什么、不做什么</h2>
+  <div class="grid-2">
+    <div class="card green">
+      <h3>本版本完成</h3>
+      <p>建立标准 DH 正运动学；处理未知激光坐标系；估计可开放的几何、零位、角度尺度和 TCP 修正；完成内部验证；输出报告；提供 GUI 和 Windows 可执行程序。</p>
+    </div>
+    <div class="card orange">
+      <h3>本版本明确不做</h3>
+      <p>动力学辨识、轨迹规划、逆运动学、伺服控制、实时闭环控制、自动写入控制器、无人监督真实机器人试验、运行时大模型接入。</p>
+    </div>
+  </div>
+  <div class="callout warn"><b>为什么必须先冻结边界？</b>标定、控制、轨迹规划和动力学是不同问题。范围不清会导致算法无法验收，也会让“误差下降”被错误解释为整机性能已经解决。</div>
+</section>
+
+<section class="section" id="s4" data-title="总体算法架构">
+  <div class="kicker">Architecture</div>
+  <h2>总体算法链路</h2>
+  <div class="flow">
+    <div class="flow-node">读取三份数据</div>
+    <div class="flow-node">数据完整性审计</div>
+    <div class="flow-node">建立标准 DH 模型</div>
+    <div class="flow-node">冻结 7/18 参数集合</div>
+    <div class="flow-node">计算名义误差基线</div>
+    <div class="flow-node">Kabsch 配准</div>
+    <div class="flow-node">非线性最小二乘</div>
+    <div class="flow-node">留出与稳定性验证</div>
+    <div class="flow-node">可辨识性诊断</div>
+    <div class="flow-node">输出候选参数与报告</div>
+  </div>
+  <div class="grid-3">
+    <div class="card primary"><h3>物理层</h3><p>标准 DH、零位、几何尺寸、角度尺度、TCP。</p></div>
+    <div class="card teal"><h3>数学层</h3><p>Kabsch/SVD、残差、TRF 非线性最小二乘、数值雅可比。</p></div>
+    <div class="card green"><h3>验证层</h3><p>全数据拟合、固定留出、10 次重复划分、可辨识性和稳定性。</p></div>
+  </div>
+  <div class="speaker"><b></b>这一页只讲全局结构。后面每一页解释一个模块“做什么、为什么这么做、解决什么风险”。</div>
+</section>
+
+<section class="section" id="s5" data-title="数据审计">
+  <div class="kicker">Data audit</div>
+  <h2>第一道闸门：先证明数据可以被正确使用</h2>
+  <div class="grid-3">
+    <div class="card"><h3>结构检查</h3><p>关节 CSV 应为 6 列，XYZ CSV 应为 3 列；两者行数必须一致；数据点少于 20 时停止运行。</p></div>
+    <div class="card"><h3>数值检查</h3><p>检查非数值、NaN、无穷值、重复行、各轴取值范围和姿态跨度。</p></div>
+    <div class="card"><h3>语义检查</h3><p>确认单位是度和毫米，列顺序是 J1～J6 / X～Z，且第 i 行关节角对应第 i 行激光点。</p></div>
+  </div>
+  <div class="callout reason"><b>为什么数据审计不是形式主义？</b>一行错位、单位错写或轴顺序错位，都可能被优化器用“错误参数”强行吸收，最后得到低误差但完全错误的机器人模型。</div>
+</section>
+
+<section class="section" id="s6" data-title="标准DH正运动学">
+  <div class="kicker">Kinematics</div>
+  <h2>标准 DH：把六轴结构变成可计算的矩阵链</h2>
+  <div class="grid-2">
+    <div>
+      <div class="flow">
+        <div class="flow-node">基座 B</div><div class="flow-node">J1</div><div class="flow-node">J2</div><div class="flow-node">J3</div><div class="flow-node">J4</div><div class="flow-node">J5</div><div class="flow-node">J6</div><div class="flow-node">法兰 / TCP</div>
+      </div>
+      <div class="formula">T⁰₆(q,θ) = T⁰₁ · T¹₂ · T²₃ · T³₄ · T⁴₅ · T⁵₆</div>
+      <p class="muted">每一级 4×4 齐次变换同时表达旋转和位移，连续相乘后得到末端相对于机器人基座的位置和姿态。</p>
+    </div>
+    <div class="card">
+      <h3>P 参数映射</h3>
+      <table>
+        <tr><th>DH 项</th><th>参数</th><th>含义</th></tr>
+        <tr><td>d1</td><td>P1</td><td>第一轴方向的结构距离</td></tr>
+        <tr><td>a1</td><td>P2</td><td>相邻轴之间的连杆偏置</td></tr>
+        <tr><td>d2</td><td>P3</td><td>第二级轴向偏置</td></tr>
+        <tr><td>a2</td><td>P4</td><td>主要连杆长度之一</td></tr>
+        <tr><td>a3</td><td>P5</td><td>腕部前级几何长度</td></tr>
+        <tr><td>d4</td><td>P6</td><td>腕部轴向距离</td></tr>
+        <tr><td>d6</td><td>P7</td><td>末端轴向距离</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="callout reason"><b>为什么选 DH 而不是神经网络？</b>当前只有 50 个点，而且机器人结构、轴关系和参数都具有明确物理意义。DH 模型可解释、可测试、能映射回控制器，不需要大规模训练数据。</div>
+</section>
+
+<section class="section" id="s7" data-title="TCP与测量模型">
+  <div class="kicker">Measurement model</div>
+  <h2>激光测到的通常不是法兰原点，因此必须加入有效 TCP</h2>
+  <div class="grid-2">
+    <div class="card primary">
+      <h3>法兰到测量靶点</h3>
+      <p>激光靶球中心相对于法兰可能存在固定偏移：</p>
+      <div class="formula">p_target = p_flange + R_flange · [tcp_x, tcp_y, tcp_z]ᵀ</div>
+      <p class="muted">法兰姿态变化时，同一个 TCP 偏置会在机器人基坐标系中旋转，因此不能简单当成固定世界坐标补偿。</p>
+    </div>
+    <div class="card teal">
+      <h3>为什么这一步必要</h3>
+      <p>如果忽略靶球偏置，算法可能把“靶球没有装在法兰中心”错误解释成“连杆长度或关节零位有误”。</p>
+      <div class="callout limit"><b>边界：</b>这里得到的是有效测量靶点偏置，未经现场确认不能直接称为控制器正式 TCP。</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s8" data-title="坐标系差异与Kabsch">
+  <div class="kicker">Rigid alignment</div>
+  <h2>Kabsch：先把两套坐标系的整体差异拿掉</h2>
+  <div class="grid-2">
+    <div>
+      <h3>为什么不能直接相减</h3>
+      <p>正运动学输出位于机器人基坐标系 B；激光测量位于激光坐标系 L。二者的原点和轴方向通常不同，同一个物理点会有完全不同的 XYZ 数值。</p>
+      <div class="formula">pᴸ = Rᴸᴮ · pᴮ + tᴸᴮ</div>
+    </div>
+    <div class="card soft">
+      <h3>Kabsch 允许什么</h3>
+      <p><span class="tag">统一旋转</span><span class="tag">统一平移</span></p>
+      <h3>不允许什么</h3>
+      <p><span class="tag">缩放</span><span class="tag">拉伸</span><span class="tag">扭曲</span><span class="tag">逐点单独移动</span></p>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step"><div><h3>两团点分别去中心</h3><p class="muted">计算理论点云和实测点云的质心，先消除整体平移。</p></div></div>
+    <div class="step"><div><h3>利用 SVD 求最佳旋转</h3><p class="muted">根据 50 对已知对应点的整体方向关系，求使平方误差最小的旋转矩阵。</p></div></div>
+    <div class="step"><div><h3>由两团点中心恢复平移</h3><p class="muted">t = 实测中心 − R × 理论中心。</p></div></div>
+  </div>
+  <div class="callout reason"><b>设计原则：</b>Kabsch 负责“把整张纸摆正”；机器人参数优化负责“修正纸上画错的长度与角度”。两者职责分开，避免把坐标系误差误判为机械参数误差。</div>
+</section>
+
+<section class="section" id="s9" data-title="参数集合设计">
+  <div class="kicker">Parameterization</div>
+  <h2>为什么同时设计 7 参数和 18 参数模型</h2>
+  <div class="grid-2">
+    <div class="card green">
+      <h3>7 参数保守模型</h3>
+      <p><span class="tag">J2 零位</span><span class="tag">J3 零位</span><span class="tag">J4 零位</span><span class="tag">J5 零位</span><span class="tag">TCP X</span><span class="tag">TCP Y</span><span class="tag">TCP Z</span></p>
+      <p><b>定位：</b>参数少、物理解释直接、过拟合风险低，适合作为第一版候选方案。</p>
+    </div>
+    <div class="card primary">
+      <h3>18 参数探索模型</h3>
+      <p><span class="tag">P2～P6</span><span class="tag">J2～J5 零位</span><span class="tag">J1～J6 角度尺度</span><span class="tag">TCP XYZ</span></p>
+      <p><b>定位：</b>进一步探索几何尺寸、角度尺度等更多潜在误差来源，但需要更强的可辨识性与独立验证。</p>
+    </div>
+  </div>
+  <div class="callout warn"><b>为什么不是参数越多越好？</b>自由度增加一定会提高训练拟合能力，但也会增加参数互相抵消、结果不唯一和过拟合风险。</div>
+</section>
+
+<section class="section" id="s10" data-title="为什么固定P1、J1、P7">
+  <div class="kicker">Observability</div>
+  <h2>为什么固定 P1、J1 零位和 P7：这是可辨识性处理，不是漏做</h2>
+  <div class="grid-3">
+    <div class="card orange"><h3>P1 与整体平移</h3><p>P1 的主要效果类似于整团点云沿某方向平移，容易被 Kabsch 的平移 t 吸收。</p></div>
+    <div class="card orange"><h3>J1 零位与整体旋转</h3><p>J1 零位变化近似让整团工作空间绕底座旋转，容易与 Kabsch 的旋转 R 混淆。</p></div>
+    <div class="card orange"><h3>P7 与 TCP Z</h3><p>两者都可能表现为末端轴向距离变化，当前 XYZ 数据很难把二者分别估计。</p></div>
+  </div>
+  <div class="callout reason"><b>核心判断：</b>公式里存在某个参数，不代表当前数据能够单独、稳定地求出它。不可辨识参数即使被优化器输出，也可能只是任意分配的数字。</div>
+</section>
+
+<section class="section" id="s11" data-title="优化目标与TRF">
+  <div class="kicker">Optimization</div>
+  <h2>带边界非线性最小二乘：寻找总体残差最小的参数</h2>
+  <div class="formula">min₍θ₎ Σᵢ ‖ R(θ) · pᵢ,pred(θ) + t(θ) − pᵢ,meas ‖²</div>
+  <div class="grid-3" style="margin-top:20px">
+    <div class="card primary"><h3>为什么是非线性</h3><p>正运动学包含 sin、cos、关节角偏置、尺度修正和多级矩阵相乘，参数与末端 XYZ 不是线性关系。</p></div>
+    <div class="card teal"><h3>为什么设置边界</h3><p>防止优化器通过极端几何值、巨大零位偏差或不合理 TCP 来换取数学上的低误差。</p></div>
+    <div class="card green"><h3>为什么使用多起点</h3><p>非线性优化可能落入局部最优。完整拟合从 3 个起点运行，选目标函数最低的一次。</p></div>
+  </div>
+  <table style="margin-top:20px">
+    <tr><th>参数类别</th><th>边界</th><th>工程含义</th></tr>
+    <tr><td>几何修正</td><td>±20 mm</td><td>限制结构尺寸修正保持在可解释范围。</td></tr>
+    <tr><td>关节零位</td><td>±5°</td><td>避免用巨大角度偏差吸收模型错误。</td></tr>
+    <tr><td>角度尺度</td><td>±3%</td><td>仅作为等效角度映射，不直接认证真实减速比。</td></tr>
+    <tr><td>TCP 偏置</td><td>±50 mm</td><td>覆盖合理的靶点安装偏移，同时限制异常解。</td></tr>
+  </table>
+</section>
+
+<section class="section" id="s12" data-title="优化器核心循环">
+  <div class="kicker">Inner loop</div>
+  <h2>每一次候选参数评价，程序内部到底发生什么</h2>
+  <div class="diagram">
+    <div class="loop">
+      <div class="box">优化器提出第 k 组候选参数 θₖ</div><div class="arrow">→</div>
+      <div class="box">名义参数 + 候选修正量<br>形成当前机器人模型</div><div class="arrow">→</div>
+      <div class="box">50 组关节角分别做正运动学<br>得到 50 个理论点</div>
+      <div class="box">理论点云与激光点云<br>Kabsch 求最佳 R、t</div><div class="arrow">→</div>
+      <div class="box">计算 50×3 = 150 个残差分量</div><div class="arrow">→</div>
+      <div class="box">TRF 判断参数应向哪个方向更新</div>
+      <div class="return">若未收敛：产生 θₖ₊₁，重新计算全部 50 点与 Kabsch 配准 ↺</div>
+    </div>
+  </div>
+  <div class="callout"><b>为什么每次都要重新 Kabsch？</b>候选机器人参数一变，理论点云的位置、方向和形状都会变化，因此每一组候选参数都必须在自身最佳坐标对齐条件下被公平评价。</div>
+  <div class="speaker"><b>汇报口径：</b>这是整份汇报最重要的一页。导师只要听懂这一循环，就能理解软件不是一次计算，而是在“候选参数—点云—配准—残差—更新”之间反复迭代。</div>
+</section>
+
+<section class="section" id="s13" data-title="参数可辨识性">
+  <div class="kicker">Identifiability</div>
+  <h2>可辨识性：数据能不能把某个参数单独、稳定地反推出</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>数值雅可比的直观含义</h3>
+      <p>程序对每个活动参数施加一个很小的正负扰动，观察 150 个残差分量怎样变化。每个参数因此形成一条对测量结果的“影响指纹”。</p>
+      <div class="formula">J[:,j] ≈ [r(θ + δeⱼ) − r(θ − δeⱼ)] / 2δ</div>
+    </div>
+    <div class="card soft">
+      <h3>检查指标</h3>
+      <p><span class="tag">灵敏度</span><span class="tag">SVD 奇异值</span><span class="tag">数值秩</span><span class="tag">条件数</span><span class="tag">参数相关性</span></p>
+      <p><b>可辨识：</b>影响明显且与其他参数不同。<br><b>有条件：</b>存在一定混淆或依赖数据覆盖。<br><b>弱：</b>当前数据对该参数几乎没有独立信息。</p>
+    </div>
+  </div>
+  <div class="callout warn"><b>低训练误差不代表参数正确。</b>两个参数如果对所有点产生近似相同的影响，优化器可以让它们互相抵消，得到很多套同样低误差的解。</div>
+</section>
+
+<section class="section" id="s14" data-title="验证与稳定性">
+  <div class="kicker">Validation</div>
+  <h2>三层验证：不是只看 50 点拟合得多低</h2>
+  <div class="grid-3">
+    <div class="card primary"><h3>全数据拟合</h3><p>使用全部 50 点，得到当前数据条件下的最终候选参数和总体误差。</p></div>
+    <div class="card teal"><h3>固定留出验证</h3><p>40 点训练、10 点验证；验证点不参与参数优化，检查对未见姿态的预测能力。</p></div>
+    <div class="card green"><h3>10 次重复划分</h3><p>更换 40/10 划分并重新标定，检查验证误差和参数是否稳定。</p></div>
+  </div>
+  <div class="split"><div class="train">40 个训练点：拟合参数与求 Kabsch</div><div class="valid">10 个验证点：只考试</div></div>
+  <div class="callout reason"><b>防止数据泄漏：</b>固定留出验证中，坐标系的 R、t 也只能由训练点求出，然后原样应用到验证点；否则验证点已经参与配准，评价会偏乐观。</div>
+</section>
+
+<section class="section" id="s15" data-title="标定结果">
+  <div class="kicker">Results</div>
+  <h2>当前 50 点数据上的离线结果</h2>
+  <div class="bars">
+    <div class="bar-row"><b>名义模型</b><div class="bar-track"><div class="bar-fill nominal" style="width:100%"></div></div><div class="bar-value">13.3679 mm</div></div>
+    <div class="bar-row"><b>7 参数</b><div class="bar-track"><div class="bar-fill" style="width:3.92%"></div></div><div class="bar-value">0.5244 mm</div></div>
+    <div class="bar-row"><b>18 参数</b><div class="bar-track"><div class="bar-fill" style="width:2.92%"></div></div><div class="bar-value">0.3909 mm</div></div>
+  </div>
+  <table style="margin-top:26px">
+    <tr><th>模型</th><th>全部 50 点 RMS</th><th>固定留出 RMS</th><th>10 次中位数</th><th>10 次最大值</th></tr>
+    <tr><td><b>7 参数保守模型</b></td><td>0.5244 mm</td><td>0.4185 mm</td><td>0.5334 mm</td><td>0.7894 mm</td></tr>
+    <tr><td><b>18 参数探索模型</b></td><td>0.3909 mm</td><td>0.5516 mm</td><td>0.5013 mm</td><td>0.7343 mm</td></tr>
+  </table>
+  <div class="callout"><b>结果解释：</b>18 参数的全数据拟合更低，这是自由度更多的自然结果；7 参数在固定留出集上反而更好，因此现阶段不能简单用“训练 RMS 最低”判断最终方案。</div>
+</section>
+
+<section class="section" id="s16" data-title="7参数与18参数解读">
+  <div class="kicker">Interpretation</div>
+  <h2>为什么当前优先把 7 参数视为保守候选</h2>
+  <div class="grid-2">
+    <div class="card green">
+      <h3>7 参数的优势</h3>
+      <p>参数更少；结果更容易解释；与外部坐标系和几何参数的混淆较少；固定留出验证为 0.4185 mm；适合作为第一阶段现场复测候选。</p>
+    </div>
+    <div class="card primary">
+      <h3>18 参数的价值</h3>
+      <p>能探索几何尺寸和角度尺度等更多误差来源；全部 50 点 RMS 达到 0.3909 mm；适合作为研究和可辨识性诊断工具。</p>
+    </div>
+  </div>
+  <div class="callout warn"><b>最终选择依据：</b>必须使用一批完全独立的新姿态，在同一批点上对比原参数与候选参数。当前内部指标只能决定“值得进一步验证”，不能直接决定“写入哪套参数”。</div>
+</section>
+
+<section class="section" id="s17" data-title="GUI与软件架构">
+  <div class="kicker">Engineering implementation</div>
+  <h2>GUI 的作用：把已验证的算法变成可操作工具</h2>
+  <div class="grid-2">
+    <div>
+      <div class="flow">
+        <div class="flow-node">选择三份文件</div><div class="flow-node">检查数据</div><div class="flow-node">选择 7/18 参数</div><div class="flow-node">后台运行算法</div><div class="flow-node">查看指标和图像</div><div class="flow-node">导出 HTML 报告</div>
+      </div>
+      <div class="callout reason"><b>工程顺序：</b>先让命令行核心算法通过测试和验收，再开发 GUI。GUI 不重新实现算法，只负责输入、状态管理、展示和报告导出。</div>
+    </div>
+    <div class="card">
+      <h3>主要 GUI 能力</h3>
+      <p>自动加载示例数据；路径检查；中文状态提示；模型说明；后台任务避免界面卡死；四项核心指标；三类图像；结果目录与 HTML 报告；覆盖确认；异常提示。</p>
+      <h3>发布方式</h3>
+      <p>PyInstaller Windows x64 onedir 打包。用户完整解压目录后可运行，不需要自行安装 Python、NumPy、SciPy 或 PySide6。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s18" data-title="输出与可复现性">
+  <div class="kicker">Outputs</div>
+  <h2>软件输出的不只是一个参数表，而是一套可审计结果</h2>
+  <table>
+    <tr><th>输出</th><th>作用</th></tr>
+    <tr><td>calibrated_parameters.yaml</td><td>名义值、候选标定值、修正量、固定/辨识状态、坐标配准 R 与 t。</td></tr>
+    <tr><td>calibration_report.json</td><td>输入哈希、运行环境、模型假设、优化状态、验证、警告和 PASS 条件。</td></tr>
+    <tr><td>point_errors.csv</td><td>50 个点的关节角、实测 XYZ、标定前后预测和逐点残差。</td></tr>
+    <tr><td>parameter_identifiability.csv</td><td>参数灵敏度、相关性和可辨识性诊断。</td></tr>
+    <tr><td>parameter_stability.csv / stability_runs.csv</td><td>重复划分下的参数统计和每次验证结果。</td></tr>
+    <tr><td>PNG 图像与 HTML 报告</td><td>逐点误差、点云对齐、残差向量和可视化综合汇报。</td></tr>
+  </table>
+  <div class="callout reason"><b>为什么记录输入哈希和配置？</b>同样的代码、输入文件和配置应该能够重新计算出同样结果，避免“参数来自哪一版数据”无法追溯。</div>
+</section>
+
+<section class="section" id="s19" data-title="PASS与结论边界">
+  <div class="kicker">Acceptance boundary</div>
+  <h2><span class="status-pass">PASS_OFFLINE_INTERNAL</span> 到底证明了什么</h2>
+  <div class="grid-2">
+    <div class="card green">
+      <h3>它能够证明</h3>
+      <p>程序能正确读取指定文件；建立当前标准 DH 映射；进行 Kabsch 刚体配准；执行带边界非线性最小二乘；降低内部数据误差；完成留出与稳定性验证；输出候选参数和报告。</p>
+    </div>
+    <div class="card orange">
+      <h3>它不能证明</h3>
+      <p>控制器 P1～P7 定义与代码映射完全一致；角度尺度就是实际减速比；参数可以安全写入；真实机器人独立姿态精度一定改善；机械回差、变形和温度影响已经解决。</p>
+    </div>
+  </div>
+  <div class="callout limit"><b>最重要的工程纪律：</b>未经参数备份、控制柜仿真、方向与单位检查、低速小角度试验和独立激光复测，不得把结果直接写入真实机器人。</div>
+</section>
+
+<section class="section" id="s20" data-title="下一步计划">
+  <div class="kicker">Next steps</div>
+  <h2>下一步不是继续压低这 50 点，而是完成真实有效性闭环</h2>
+  <div class="steps">
+    <div class="step"><div><h3>确认参数定义</h3><p>由导师或控制器资料确认 P1～P7 精确含义、符号、单位和写回位置。</p></div></div>
+    <div class="step"><div><h3>确认关节数据语义</h3><p>确认 CSV 是指令角度、反馈角度、编码器换算角度还是其他内部量。</p></div></div>
+    <div class="step"><div><h3>采集独立新姿态</h3><p>新点不得参与当前模型拟合，应覆盖不同工作空间区域和姿态。</p></div></div>
+    <div class="step"><div><h3>控制柜仿真与参数备份</h3><p>验证轴号、单位、方向、保存重启逻辑和恢复流程。</p></div></div>
+    <div class="step"><div><h3>真实机器人保守试验</h3><p>单轴、1°～5°、低速、低加速度，一人操作、一人监护，异常立即恢复原参数。</p></div></div>
+    <div class="step"><div><h3>同一批独立点 A/B 对比</h3><p>原参数与候选参数使用同一批独立姿态比较 RMS、最大误差、P95、重复性和局部恶化。</p></div></div>
+  </div>
+</section>
+
+<section class="section" id="s21" data-title="Q&A">
+  <div class="kicker">Q&A</div>
+  <h2>Q&amp;A</h2>
+  <details open><summary>为什么不用所有参数一起优化？</summary><p>因为部分参数与外部坐标变换或 TCP 产生近似相同的观测效果。全部开放会出现不可辨识、互相抵消和解不唯一。</p></details>
+  <details><summary>为什么 18 参数全数据更好，却不直接选 18 参数？</summary><p>参数更多必然提高训练拟合能力，但固定留出结果并没有同步改善。最终应以独立新姿态的真实复测为准。</p></details>
+  <details><summary>这个算法是不是机器学习？</summary><p>广义上属于数据驱动参数辨识，但不是神经网络。核心是物理运动学模型、刚体配准和经典数值优化。</p></details>
+  <details><summary>为什么 Kabsch 不会把所有误差都消掉？</summary><p>Kabsch 只能整体旋转和平移点云，不能改变点云内部形状。连杆长度、零位和 TCP 导致的相对几何误差仍会留下。</p></details>
+  <details><summary>为什么角度尺度不能直接叫减速比？</summary><p>在没有确认 CSV 关节角的物理语义前，只能说它是输入角度到等效模型角度的比例修正，不能认证为真实机械传动比。</p></details>
+</section>
+
+<section class="section" id="s22" data-title="总结">
+  <div class="kicker">Conclusion</div>
+  <h2>最终总结</h2>
+  <div class="card primary" style="padding:32px">
+    <p style="font-size:24px; line-height:1.65; margin:0"><b>我们不是简单用优化器把 50 个点硬拟合到一起。</b>我们先使用标准 DH 建立可解释的机器人几何模型，用有效 TCP 表示测量靶点偏置，用 Kabsch 消除机器人基坐标系与激光坐标系的整体旋转和平移差异，再通过带边界、多起点的非线性最小二乘辨识候选运动学参数，并通过固定留出、10 次重复划分和可辨识性分析检查结果是否稳定可信。</p>
+  </div>
+  <div class="grid-3" style="margin-top:20px">
+    <div class="card"><h3>算法成果</h3><p>完整的数据—模型—配准—优化—验证链路。</p></div>
+    <div class="card"><h3>工程成果</h3><p>GUI、自动报告、Windows x64 可移植发布包。</p></div>
+    <div class="card"><h3>当前阶段</h3><p>离线内部验证通过，等待独立新姿态和真实机器人验证。</p></div>
+  </div>
+  <div class="speaker"><b>收尾口径：</b>“当前软件已经证明算法在现有数据上能够稳定运行并显著降低误差；下一阶段的核心不是继续优化界面，而是完成参数定义确认、控制柜仿真和独立激光复测。”</div>
+</section>
+
+<div class="footer">六轴机器人离线运动学参数标定软件 · 算法技术汇报 · 陆成洋 / 陆星宏</div>
+</main>
+<script>
+  const sections = [...document.querySelectorAll('.section')];
+  const nav = document.getElementById('nav');
+  const progress = document.getElementById('progress');
+  let currentIndex = 0;
+
+  sections.forEach((s, i) => {
+    const a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.className = 'nav-link';
+    a.innerHTML = `<span class="nav-no">${String(i).padStart(2,'0')}</span><span>${s.dataset.title}</span>`;
+    a.addEventListener('click', () => document.body.classList.remove('menu-open'));
+    nav.appendChild(a);
+  });
+  const links = [...document.querySelectorAll('.nav-link')];
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        currentIndex = sections.indexOf(e.target);
+        links.forEach((l, i) => l.classList.toggle('active', i === currentIndex));
+      }
+    });
+  }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
+  sections.forEach(s => observer.observe(s));
+
+  function go(delta) {
+    currentIndex = Math.min(sections.length - 1, Math.max(0, currentIndex + delta));
+    sections[currentIndex].scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  document.getElementById('prevBtn').onclick = () => go(-1);
+  document.getElementById('nextBtn').onclick = () => go(1);
+  document.getElementById('menuBtn').onclick = () => document.body.classList.toggle('menu-open');
+  document.getElementById('presentBtn').onclick = (e) => {
+    document.body.classList.toggle('presentation');
+    e.target.textContent = document.body.classList.contains('presentation') ? '阅读模式' : '演示模式';
+    sections[currentIndex].scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  document.getElementById('themeBtn').onclick = (e) => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+    e.target.textContent = dark ? '深色' : '浅色';
+  };
+  document.getElementById('fullBtn').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  };
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement.scrollHeight - innerHeight;
+    progress.style.width = (h > 0 ? scrollY / h * 100 : 0) + '%';
+  });
+  window.addEventListener('keydown', e => {
+    if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+    if (e.key.toLowerCase() === 'p') document.getElementById('presentBtn').click();
+    if (e.key.toLowerCase() === 'f') document.getElementById('fullBtn').click();
+  });
+</script>
+</body>
+</html>
