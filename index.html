@@ -3,40 +3,48 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>六轴机器人离线运动学参数标定软件｜算法汇报</title>
+<meta name="description" content="六轴机器人离线运动学参数标定软件 v2.0：CR56耦合辨识、离线验证、软件冻结与真实机器人现场验证方案。" />
+<title>六轴机器人离线运动学参数标定 v2.0｜CR56耦合与现场验证方案</title>
 <link rel="icon" href="data:," />
 <style>
   :root {
-    --bg: #f5f8fc;
+    --bg: #f4f7fb;
     --surface: #ffffff;
-    --surface-2: #eef4fb;
+    --surface-2: #edf3f9;
+    --surface-3: #e3edf7;
     --ink: #10233f;
-    --muted: #61728a;
-    --line: #d7e1ee;
+    --muted: #5e7088;
+    --line: #d4dfeb;
     --primary: #0d4f91;
     --primary-2: #1b74c9;
-    --teal: #0f8b8d;
-    --green: #238a57;
-    --orange: #d97706;
-    --red: #c2414b;
-    --shadow: 0 14px 36px rgba(16, 35, 63, .10);
+    --teal: #0e898c;
+    --green: #218454;
+    --orange: #c86a05;
+    --red: #bc3f4b;
+    --violet: #6750a4;
+    --shadow: 0 18px 42px rgba(16, 35, 63, .10);
     --radius: 18px;
-    --nav-width: 272px;
+    --nav-width: 286px;
+    --top-height: 60px;
+    --mobile-top-height: 58px;
+    --mobile-pager-height: 52px;
   }
   [data-theme="dark"] {
-    --bg: #08111f;
-    --surface: #0f1b2d;
+    --bg: #07111e;
+    --surface: #0e1a2b;
     --surface-2: #13243a;
+    --surface-3: #182d47;
     --ink: #eaf2fb;
     --muted: #9fb0c4;
     --line: #243a55;
-    --primary: #5aa9f4;
-    --primary-2: #78bcff;
-    --teal: #5ec8c8;
-    --green: #68d391;
+    --primary: #62adf4;
+    --primary-2: #82c1ff;
+    --teal: #62cccc;
+    --green: #70d69b;
     --orange: #f6ad55;
-    --red: #fc8181;
-    --shadow: 0 18px 42px rgba(0, 0, 0, .34);
+    --red: #fc8b92;
+    --violet: #b7a7ff;
+    --shadow: 0 20px 48px rgba(0, 0, 0, .34);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -47,81 +55,93 @@
     font-family: Inter, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
     line-height: 1.68;
   }
+  body.menu-open, body.more-open { overflow: hidden; }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; }
   .progress {
-    position: fixed; left: 0; top: 0; z-index: 1000;
-    height: 4px; width: 0; background: linear-gradient(90deg, var(--primary-2), var(--teal));
+    position: fixed; left: 0; top: 0; z-index: 1600;
+    height: 4px; width: 0;
+    background: linear-gradient(90deg, var(--primary-2), var(--teal));
   }
   .topbar {
-    position: fixed; top: 0; left: var(--nav-width); right: 0; z-index: 800;
-    height: 58px; display: flex; align-items: center; justify-content: space-between;
-    padding: 0 24px; border-bottom: 1px solid color-mix(in srgb, var(--line), transparent 20%);
-    background: color-mix(in srgb, var(--surface), transparent 8%);
-    backdrop-filter: blur(14px);
+    position: fixed; top: 0; left: var(--nav-width); right: 0; z-index: 900;
+    height: var(--top-height); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; border-bottom: 1px solid color-mix(in srgb, var(--line), transparent 18%);
+    background: color-mix(in srgb, var(--surface), transparent 7%);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   }
-  .brand { font-weight: 800; letter-spacing: .02em; color: var(--primary); }
+  .brand { font-weight: 850; letter-spacing: .015em; color: var(--primary); }
+  .top-status { margin-left: 14px; color: var(--muted); font-size: 12px; font-weight: 750; }
   .controls { display: flex; gap: 8px; flex-wrap: wrap; }
   .control {
     border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-    border-radius: 10px; padding: 8px 11px; cursor: pointer;
+    border-radius: 10px; padding: 8px 11px; cursor: pointer; transition: .18s ease;
   }
   .control:hover { border-color: var(--primary-2); transform: translateY(-1px); }
   .sidebar {
-    position: fixed; inset: 0 auto 0 0; width: var(--nav-width); z-index: 900;
+    position: fixed; inset: 0 auto 0 0; width: var(--nav-width); z-index: 1000;
     padding: 22px 16px; overflow-y: auto;
-    background: linear-gradient(180deg, #082f5f 0%, #0b457f 58%, #0c315b 100%);
+    background:
+      radial-gradient(circle at 18% 8%, rgba(93,180,255,.18), transparent 28%),
+      linear-gradient(180deg, #082f5f 0%, #0b457f 56%, #0a2d54 100%);
     color: #fff;
   }
-  .side-title { font-size: 18px; font-weight: 800; line-height: 1.35; margin: 8px 8px 18px; }
-  .side-meta { font-size: 12px; opacity: .72; margin: 0 8px 18px; }
+  .side-title { font-size: 18px; font-weight: 850; line-height: 1.35; margin: 8px 8px 10px; }
+  .side-meta { font-size: 12px; opacity: .73; margin: 0 8px 16px; }
+  .side-state {
+    margin: 0 8px 18px; padding: 10px 11px; border-radius: 11px;
+    background: rgba(255,255,255,.10); font-size: 11px; line-height: 1.55;
+  }
   .nav-link {
     display: flex; gap: 10px; align-items: flex-start;
     padding: 9px 10px; margin: 3px 0; border-radius: 10px;
-    font-size: 13px; color: rgba(255,255,255,.78);
+    font-size: 13px; color: rgba(255,255,255,.77); transition: .16s ease;
   }
-  .nav-link:hover, .nav-link.active { color: #fff; background: rgba(255,255,255,.12); }
-  .nav-no { opacity: .62; min-width: 24px; font-variant-numeric: tabular-nums; }
-  .content { margin-left: var(--nav-width); padding-top: 58px; }
+  .nav-link:hover, .nav-link.active { color: #fff; background: rgba(255,255,255,.13); }
+  .nav-no { opacity: .62; min-width: 25px; font-variant-numeric: tabular-nums; }
+  .content { margin-left: var(--nav-width); padding-top: var(--top-height); }
   .section {
-    width: min(1180px, calc(100vw - var(--nav-width) - 52px));
-    margin: 0 auto; padding: 68px 0 28px;
-    min-height: 76vh;
+    width: min(1180px, calc(100vw - var(--nav-width) - 54px));
+    margin: 0 auto; padding: 70px 0 32px;
+    min-height: 76vh; scroll-margin-top: calc(var(--top-height) + 12px);
   }
   .section + .section { border-top: 1px solid color-mix(in srgb, var(--line), transparent 28%); }
   .hero {
-    width: auto; max-width: none; min-height: calc(100vh - 58px); margin: 0;
-    padding: 86px clamp(42px, 6vw, 92px);
+    width: auto; max-width: none; min-height: calc(100vh - var(--top-height)); margin: 0;
+    padding: 84px clamp(42px, 6vw, 94px);
     color: #fff;
     background:
-      radial-gradient(circle at 82% 22%, rgba(83,184,255,.27), transparent 28%),
-      radial-gradient(circle at 68% 78%, rgba(30,205,180,.18), transparent 25%),
-      linear-gradient(135deg, #072b55 0%, #0c4e8c 52%, #082b4e 100%);
+      linear-gradient(90deg, rgba(5,31,60,.25), transparent 62%),
+      radial-gradient(circle at 82% 20%, rgba(89,188,255,.28), transparent 30%),
+      radial-gradient(circle at 68% 80%, rgba(33,205,180,.17), transparent 25%),
+      linear-gradient(135deg, #06284f 0%, #0b4f8f 54%, #072947 100%);
     position: relative; overflow: hidden;
   }
-  .hero:after {
-    content: ""; position: absolute; width: 520px; height: 520px; right: -120px; bottom: -170px;
-    border: 1px solid rgba(255,255,255,.22); border-radius: 50%; box-shadow: 0 0 0 58px rgba(255,255,255,.035), 0 0 0 118px rgba(255,255,255,.025);
+  .hero:before {
+    content: ""; position: absolute; inset: auto -120px -210px auto; width: 570px; height: 570px;
+    border: 1px solid rgba(255,255,255,.22); border-radius: 50%;
+    box-shadow: 0 0 0 62px rgba(255,255,255,.035), 0 0 0 124px rgba(255,255,255,.024);
   }
-  .hero-grid { display: grid; grid-template-columns: minmax(0,1.18fr) minmax(330px,.82fr); gap: 56px; align-items: center; position: relative; z-index: 2; }
-  .hero h1 { font-size: clamp(42px, 5.3vw, 76px); line-height: 1.12; margin: 0 0 22px; letter-spacing: -.035em; }
-  .hero p { font-size: clamp(17px, 1.7vw, 23px); opacity: .87; max-width: 790px; }
-  .hero-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 34px; opacity: .9; }
-  .hero-meta span { border-left: 3px solid #69d5ca; padding-left: 11px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0,1.17fr) minmax(340px,.83fr); gap: 58px; align-items: center; position: relative; z-index: 2; }
+  .hero h1 { font-size: clamp(42px, 5.2vw, 74px); line-height: 1.1; margin: 0 0 22px; letter-spacing: -.038em; }
+  .hero p { font-size: clamp(17px, 1.65vw, 22px); opacity: .88; max-width: 820px; }
+  .hero-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 32px; opacity: .92; }
+  .hero-meta span { border-left: 3px solid #71dfd2; padding-left: 11px; }
   .hero-panel {
-    border: 1px solid rgba(255,255,255,.18); border-radius: 24px; padding: 28px;
-    background: rgba(255,255,255,.08); backdrop-filter: blur(8px);
-    box-shadow: 0 28px 80px rgba(0,0,0,.22);
+    border: 1px solid rgba(255,255,255,.18); border-radius: 24px; padding: 27px;
+    background: rgba(255,255,255,.085); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+    box-shadow: 0 28px 80px rgba(0,0,0,.23);
   }
   .hero-panel h3 { margin-top: 0; font-size: 18px; }
   .hero-flow { display: grid; gap: 10px; }
   .hero-flow div { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.09); }
-  .hero-flow b { color: #9ee8df; }
-  .kicker { color: var(--primary); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-  h2 { font-size: clamp(30px, 3vw, 46px); line-height: 1.2; margin: 8px 0 18px; letter-spacing: -.025em; }
+  .hero-flow b { color: #a1ece3; }
+  .kicker { color: var(--primary); font-size: 13px; font-weight: 850; letter-spacing: .11em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 3vw, 46px); line-height: 1.2; margin: 8px 0 18px; letter-spacing: -.026em; }
   h3 { font-size: 21px; margin: 0 0 10px; }
   h4 { font-size: 16px; margin: 0 0 7px; }
-  .lead { font-size: 18px; color: var(--muted); max-width: 920px; }
+  p { margin-top: .45em; }
+  .lead { font-size: 18px; color: var(--muted); max-width: 950px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
   .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
@@ -134,8 +154,10 @@
   .card.teal { border-top: 4px solid var(--teal); }
   .card.orange { border-top: 4px solid var(--orange); }
   .card.green { border-top: 4px solid var(--green); }
-  .metric { font-size: 34px; font-weight: 900; letter-spacing: -.03em; color: var(--primary); }
-  .metric small { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .card.red { border-top: 4px solid var(--red); }
+  .card.violet { border-top: 4px solid var(--violet); }
+  .metric { font-size: 34px; font-weight: 900; letter-spacing: -.03em; color: var(--primary); font-variant-numeric: tabular-nums; }
+  .metric small { font-size: 14px; color: var(--muted); font-weight: 650; }
   .muted { color: var(--muted); }
   .callout {
     margin: 20px 0; padding: 18px 20px; border-left: 5px solid var(--primary-2);
@@ -144,20 +166,19 @@
   .callout.reason { border-left-color: var(--teal); background: color-mix(in srgb, var(--teal), transparent 92%); }
   .callout.warn { border-left-color: var(--orange); background: color-mix(in srgb, var(--orange), transparent 91%); }
   .callout.limit { border-left-color: var(--red); background: color-mix(in srgb, var(--red), transparent 92%); }
-  .tag { display: inline-block; padding: 5px 9px; border-radius: 999px; background: var(--surface-2); color: var(--primary); border: 1px solid var(--line); font-size: 12px; font-weight: 700; margin: 2px 3px 2px 0; }
+  .callout.pass { border-left-color: var(--green); background: color-mix(in srgb, var(--green), transparent 92%); }
+  .tag { display: inline-block; padding: 5px 9px; border-radius: 999px; background: var(--surface-2); color: var(--primary); border: 1px solid var(--line); font-size: 12px; font-weight: 750; margin: 2px 3px 2px 0; }
   .flow { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; margin: 24px 0; }
   .flow-node {
-    flex: 1 1 135px; min-width: 130px; position: relative;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px; text-align: center; font-size: 13px; font-weight: 750;
+    flex: 1 1 135px; min-width: 128px; position: relative;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px; text-align: center; font-size: 13px; font-weight: 780;
   }
   .flow-node:not(:last-child):after { content: "→"; position: absolute; right: -16px; top: 50%; transform: translateY(-50%); color: var(--primary-2); font-weight: 900; z-index: 4; }
-  .diagram {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px; overflow-x: auto;
-  }
-  .loop { display: grid; grid-template-columns: 1fr 64px 1fr 64px 1fr; align-items: center; gap: 8px; min-width: 920px; }
-  .loop .box { min-height: 112px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); font-weight: 700; }
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 24px; overflow-x: auto; }
+  .loop { display: grid; grid-template-columns: 1fr 62px 1fr 62px 1fr; align-items: center; gap: 8px; min-width: 900px; }
+  .loop .box { min-height: 112px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); font-weight: 750; }
   .arrow { text-align: center; color: var(--primary-2); font-size: 30px; font-weight: 900; }
-  .return { grid-column: 1 / -1; text-align: center; color: var(--teal); font-weight: 800; padding-top: 8px; }
+  .return { grid-column: 1 / -1; text-align: center; color: var(--teal); font-weight: 850; padding-top: 8px; }
   table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 14px; background: var(--surface); }
   th, td { padding: 13px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
   th { color: var(--primary); background: var(--surface-2); font-size: 13px; }
@@ -166,304 +187,116 @@
     font-family: "Cambria Math", "Times New Roman", serif; font-size: 20px; line-height: 1.7;
     padding: 18px 20px; background: #0a2846; color: #f1f8ff; border-radius: 16px; overflow-x: auto;
   }
+  code { overflow-wrap: anywhere; word-break: break-all; }
   [data-theme="dark"] .formula { background: #050d18; }
   .bars { display: grid; gap: 14px; }
-  .bar-row { display: grid; grid-template-columns: 160px 1fr 100px; gap: 12px; align-items: center; }
+  .bar-row { display: grid; grid-template-columns: 180px 1fr 110px; gap: 12px; align-items: center; }
   .bar-track { height: 16px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
   .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary-2), var(--teal)); }
   .bar-fill.nominal { background: linear-gradient(90deg, var(--red), var(--orange)); }
-  .bar-value { font-variant-numeric: tabular-nums; font-weight: 800; }
-  .split {
-    display: grid; grid-template-columns: 4fr 1fr; min-height: 90px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin: 18px 0;
-  }
+  .bar-fill.green { background: linear-gradient(90deg, var(--green), var(--teal)); }
+  .bar-value { font-variant-numeric: tabular-nums; font-weight: 850; }
+  .split { display: grid; grid-template-columns: 4fr 1fr; min-height: 92px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin: 18px 0; }
   .train { background: color-mix(in srgb, var(--primary-2), transparent 80%); display: flex; align-items: center; justify-content: center; font-weight: 850; }
   .valid { background: color-mix(in srgb, var(--teal), transparent 72%); display: flex; align-items: center; justify-content: center; font-weight: 850; }
+  .timeline { display: grid; gap: 0; margin: 22px 0; }
+  .timeline-item { display: grid; grid-template-columns: 44px 1fr; gap: 14px; position: relative; padding-bottom: 18px; }
+  .timeline-item:not(:last-child)::before { content: ""; position: absolute; left: 21px; top: 38px; bottom: 0; width: 2px; background: var(--line); }
+  .timeline-dot { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 900; z-index: 1; }
+  .timeline-body { padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .checklist { display: grid; gap: 10px; margin: 18px 0; }
+  .check { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .check::before { content: "□"; color: var(--primary); font-size: 21px; line-height: 1; font-weight: 900; }
+  .decision { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .decision > div { padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+  .decision .accept { border-left: 5px solid var(--green); }
+  .decision .rollback { border-left: 5px solid var(--red); }
+  .decision .retest { border-left: 5px solid var(--orange); }
+  .decision .hold { border-left: 5px solid var(--primary-2); }
   details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; margin: 10px 0; }
-  summary { cursor: pointer; padding: 15px 0; font-weight: 800; color: var(--primary); }
-  .steps { counter-reset: step; display: grid; gap: 14px; }
-  .step { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: start; }
-  .step:before { counter-increment: step; content: counter(step); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--primary); font-weight: 900; }
-  .speaker {
-    margin-top: 22px; padding: 16px 18px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--primary), transparent 25%); background: color-mix(in srgb, var(--primary), transparent 95%);
-  }
+  summary { cursor: pointer; padding: 15px 0; font-weight: 850; color: var(--primary); }
+  .speaker { margin-top: 22px; padding: 16px 18px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--primary), transparent 25%); background: color-mix(in srgb, var(--primary), transparent 95%); }
   .speaker b { color: var(--primary); }
   .status-pass { color: var(--green); font-weight: 900; }
   .status-warn { color: var(--orange); font-weight: 900; }
-  .footer { padding: 40px; text-align: center; color: var(--muted); }
-  .mobile-menu { display: none; }
-  .mobile-topbar,
-  .mobile-pager,
-  .mobile-overlay,
-  .mobile-more,
-  .drawer-close { display: none; }
-  [hidden] { display: none !important; }
-  body.presentation .sidebar { display: none; }
-  body.presentation .topbar { left: 0; }
-  body.presentation .content { margin-left: 0; scroll-snap-type: y mandatory; }
-  body.presentation .section { width: min(1280px, calc(100vw - 60px)); min-height: calc(100vh - 58px); padding: 54px 0; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: center; }
-  body.presentation .hero { width: 100%; max-width: none; padding-left: clamp(42px, 6vw, 92px); padding-right: clamp(42px, 6vw, 92px); }
-  @media (max-width: 980px) {
-    :root { --nav-width: 0px; }
-    .sidebar { transform: translateX(-100%); transition: transform .25s ease; width: 286px; }
-    body.menu-open .sidebar { transform: translateX(0); }
-    .topbar { left: 0; padding-left: 14px; }
-    .mobile-menu { display: inline-block; }
-    .content { margin-left: 0; }
-    .section { width: min(100% - 30px, 920px); }
-    .hero { padding: 76px 28px; }
-    .hero-grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-    .bar-row { grid-template-columns: 110px 1fr 82px; }
+  .status-pending { color: var(--orange); font-weight: 900; }
+  .status-stop { color: var(--red); font-weight: 900; }
+  .footer { padding: 50px 24px 72px; text-align: center; color: var(--muted); }
+  .drawer-close, .mobile-topbar, .mobile-pager, .mobile-overlay, .mobile-more { display: none; }
+  .mobile-overlay[hidden], .mobile-more[hidden] { display: none !important; }
+  body.presentation .section { min-height: calc(100vh - var(--top-height)); padding-top: 62px; }
+  body.presentation .hero { min-height: calc(100vh - var(--top-height)); }
+  body.presentation .speaker { display: none; }
+  @media (max-width: 1080px) {
+    .grid-4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-panel { max-width: 760px; }
   }
-  @media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
-    :root {
-      --mobile-top-height: 56px;
-      --mobile-pager-height: 52px;
-    }
-    html { scroll-padding-top: calc(var(--mobile-top-height) + env(safe-area-inset-top) + 10px); }
-    html, body { max-width: 100%; overflow-x: clip; }
-    body.modal-open { overflow: hidden; }
-    table { display: block; max-width: 100%; overflow-x: auto; }
-    .status-pass, .status-warn { overflow-wrap: anywhere; }
+  @media (max-width: 900px) {
+    html, body { max-width: 100%; overflow-x: hidden; }
     .topbar { display: none; }
-    .progress {
-      top: env(safe-area-inset-top);
-      z-index: 1180;
-      height: 3px;
-    }
     .mobile-topbar {
-      position: fixed;
-      inset: 0 0 auto;
-      z-index: 1150;
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1100;
       height: calc(var(--mobile-top-height) + env(safe-area-inset-top));
-      padding:
-        env(safe-area-inset-top)
-        calc(8px + env(safe-area-inset-right))
-        0
-        calc(8px + env(safe-area-inset-left));
-      display: grid;
-      grid-template-columns: 44px minmax(0, 1fr) auto 44px;
-      align-items: center;
-      gap: 4px;
-      color: var(--ink);
-      background: color-mix(in srgb, var(--surface), transparent 10%);
-      border-bottom: 1px solid color-mix(in srgb, var(--line), transparent 25%);
-      box-shadow: 0 4px 18px rgba(15, 23, 42, .08);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+      display: grid; grid-template-columns: 48px 1fr auto 48px; align-items: center;
+      color: var(--ink); background: color-mix(in srgb, var(--surface), transparent 7%);
+      border-bottom: 1px solid var(--line); box-shadow: 0 4px 18px rgba(15,23,42,.08);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     }
-    .mobile-icon-button {
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
-      border: 0;
-      border-radius: 12px;
-      background: transparent;
-      color: inherit;
-      cursor: pointer;
-      font-size: 24px;
-      line-height: 1;
-      -webkit-tap-highlight-color: transparent;
-    }
+    .mobile-icon-button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; font-size: 24px; line-height: 1; }
     .mobile-icon-button:active { background: var(--surface-2); transform: scale(.96); }
-    .mobile-title {
-      min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      font-weight: 800;
-      font-size: 15px;
-      letter-spacing: -.01em;
-    }
-    .mobile-page {
-      min-width: 48px;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      white-space: nowrap;
-    }
-    .content {
-      margin-left: 0;
-      padding-top: calc(var(--mobile-top-height) + env(safe-area-inset-top));
-      padding-bottom: calc(var(--mobile-pager-height) + env(safe-area-inset-bottom) + 34px);
-    }
-    .section {
-      width: min(100% - 24px, 920px);
-      scroll-margin-top: calc(var(--mobile-top-height) + env(safe-area-inset-top) + 10px);
-    }
-    .hero {
-      min-height: calc(100svh - var(--mobile-top-height) - env(safe-area-inset-top));
-      padding: 62px 28px;
-    }
+    .mobile-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 850; font-size: 15px; }
+    .mobile-page { min-width: 50px; color: var(--muted); font-size: 13px; font-weight: 850; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .content { margin-left: 0; padding-top: calc(var(--mobile-top-height) + env(safe-area-inset-top)); padding-bottom: calc(var(--mobile-pager-height) + env(safe-area-inset-bottom) + 34px); }
+    .section { width: min(100% - 24px, 920px); scroll-margin-top: calc(var(--mobile-top-height) + env(safe-area-inset-top) + 10px); }
+    .hero { min-height: calc(100svh - var(--mobile-top-height) - env(safe-area-inset-top)); padding: 62px 28px; }
     body.presentation .content { padding-top: calc(var(--mobile-top-height) + env(safe-area-inset-top)); }
-    body.presentation .section {
-      width: min(100% - 24px, 920px);
-      min-height: calc(100svh - var(--mobile-top-height) - env(safe-area-inset-top));
-      padding: 42px 0;
-    }
+    body.presentation .section { width: min(100% - 24px, 920px); min-height: calc(100svh - var(--mobile-top-height) - env(safe-area-inset-top)); padding: 42px 0; }
     body.presentation .hero { width: 100%; padding-left: 28px; padding-right: 28px; }
-    .sidebar {
-      display: block !important;
-      inset: 0 auto 0 0;
-      z-index: 1300;
-      width: min(86vw, 320px);
-      padding:
-        calc(18px + env(safe-area-inset-top))
-        16px
-        calc(24px + env(safe-area-inset-bottom))
-        calc(16px + env(safe-area-inset-left));
-      transform: translateX(-105%);
-      visibility: hidden;
-      transition: transform .25s ease, visibility .25s;
-      box-shadow: 18px 0 50px rgba(2, 12, 27, .28);
-      overscroll-behavior: contain;
-    }
+    .sidebar { display: block !important; inset: 0 auto 0 0; z-index: 1300; width: min(86vw, 330px); padding: calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); transform: translateX(-105%); visibility: hidden; transition: transform .25s ease, visibility .25s; box-shadow: 18px 0 50px rgba(2,12,27,.28); overscroll-behavior: contain; }
     body.menu-open .sidebar { transform: translateX(0); visibility: visible; }
-    .drawer-close {
-      position: absolute;
-      top: calc(8px + env(safe-area-inset-top));
-      right: 8px;
-      display: grid;
-      width: 44px;
-      height: 44px;
-      place-items: center;
-      border: 0;
-      border-radius: 12px;
-      background: rgba(255,255,255,.10);
-      color: #fff;
-      font-size: 25px;
-      cursor: pointer;
-    }
+    .drawer-close { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 12px; background: rgba(255,255,255,.10); color: #fff; font-size: 25px; cursor: pointer; }
     .side-title { padding-right: 38px; }
     .nav-link { min-height: 44px; align-items: center; }
-    .mobile-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 1220;
-      display: block;
-      width: 100%;
-      height: 100%;
-      padding: 0;
-      border: 0;
-      background: rgba(3, 11, 24, .48);
-      backdrop-filter: blur(2px);
-      -webkit-backdrop-filter: blur(2px);
-      cursor: default;
-    }
-    .mobile-pager {
-      position: fixed;
-      left: 50%;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      z-index: 1120;
-      transform: translateX(-50%);
-      height: var(--mobile-pager-height);
-      display: grid;
-      grid-template-columns: 52px minmax(64px, auto) 52px;
-      align-items: center;
-      overflow: hidden;
-      color: var(--ink);
-      background: color-mix(in srgb, var(--surface), transparent 8%);
-      border: 1px solid color-mix(in srgb, var(--line), transparent 15%);
-      border-radius: 18px;
-      box-shadow: 0 8px 28px rgba(15, 23, 42, .16);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      transition: opacity .18s ease, transform .18s ease;
-    }
-    body.menu-open .mobile-pager,
-    body.mobile-more-open .mobile-pager {
-      opacity: 0;
-      pointer-events: none;
-      transform: translate(-50%, 8px);
-    }
-    .pager-button {
-      width: 52px;
-      height: 52px;
-      border: 0;
-      background: transparent;
-      color: var(--primary);
-      font-size: 31px;
-      line-height: 1;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .pager-button:active:not(:disabled) { background: var(--surface-2); }
+    .mobile-overlay { position: fixed; inset: 0; z-index: 1220; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(3,11,24,.48); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); cursor: default; }
+    .mobile-pager { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 1400; transform: translateX(-50%); height: var(--mobile-pager-height); display: grid; grid-template-columns: 52px minmax(68px, auto) 52px; align-items: center; overflow: hidden; color: var(--ink); background: color-mix(in srgb, var(--surface), transparent 8%); border: 1px solid color-mix(in srgb, var(--line), transparent 15%); border-radius: 18px; box-shadow: 0 8px 28px rgba(15,23,42,.16); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: opacity .18s ease, transform .18s ease; }
+    body.menu-open .mobile-pager, body.more-open .mobile-pager { opacity: 0; pointer-events: none; transform: translate(-50%, 8px); }
+    .pager-button { width: 52px; height: 52px; border: 0; background: transparent; color: var(--primary); font-size: 31px; line-height: 1; cursor: pointer; }
     .pager-button:disabled { opacity: .28; cursor: default; }
-    .pager-status {
-      padding: 0 12px;
-      color: var(--muted);
-      font-size: 14px;
-      font-weight: 850;
-      font-variant-numeric: tabular-nums;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .mobile-more {
-      position: fixed;
-      left: max(12px, env(safe-area-inset-left));
-      right: max(12px, env(safe-area-inset-right));
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      z-index: 1300;
-      display: block;
-      max-width: 460px;
-      margin: 0 auto;
-      padding: 14px;
-      color: var(--ink);
-      background: color-mix(in srgb, var(--surface), transparent 3%);
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      box-shadow: 0 24px 70px rgba(3, 11, 24, .32);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-    }
-    .mobile-more-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 44px;
-      padding: 0 4px 8px 12px;
-      font-weight: 850;
-    }
-    .mobile-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .mobile-action {
-      min-height: 58px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 1px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: var(--surface-2);
-      color: var(--ink);
-      cursor: pointer;
-      text-align: left;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .mobile-action:active:not(:disabled) { transform: scale(.98); }
-    .mobile-action:disabled { opacity: .48; cursor: default; }
+    .pager-status { padding: 0 12px; color: var(--muted); font-size: 14px; font-weight: 850; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+    .mobile-more { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 1300; display: block; max-width: 470px; margin: 0 auto; padding: 14px; color: var(--ink); background: color-mix(in srgb, var(--surface), transparent 3%); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 24px 70px rgba(3,11,24,.32); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+    .mobile-more-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 4px 8px 12px; font-weight: 850; }
+    .mobile-more-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+    .mobile-action { min-height: 58px; padding: 10px 12px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--ink); cursor: pointer; text-align: left; }
     .mobile-action-label { font-size: 14px; font-weight: 800; }
     .mobile-action-status { color: var(--muted); font-size: 11px; }
+    .grid-2, .grid-3, .grid-4, .decision { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 1fr; gap: 6px; }
+    .flow-node:not(:last-child):after { display: none; }
+    .hero h1 { font-size: clamp(38px, 12vw, 60px); }
+    .metric { font-size: 30px; }
+    table { display: block; max-width: 100%; overflow-x: auto; white-space: normal; }
   }
-  @media (max-height: 500px) and (orientation: landscape) {
-    :root { --mobile-top-height: 48px; --mobile-pager-height: 46px; }
-    .mobile-topbar { grid-template-columns: 44px 1fr auto 44px; }
-    .mobile-title { font-size: 0; }
-    .mobile-title::after { content: "机器人标定"; font-size: 14px; }
-    .mobile-pager { height: 46px; }
-    .pager-button { height: 46px; }
-    .mobile-more { max-width: 560px; }
-    .mobile-more-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .hero { padding-top: 42px; padding-bottom: 42px; }
+  @media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+    .mobile-page { visibility: hidden; }
+    .mobile-pager {
+      top: calc(2px + env(safe-area-inset-top)); right: max(56px, env(safe-area-inset-right));
+      bottom: auto; left: auto; transform: none;
+      background: transparent; border: 0; box-shadow: none;
+      backdrop-filter: none; -webkit-backdrop-filter: none;
+    }
+    body.menu-open .mobile-pager, body.more-open .mobile-pager { transform: translateY(8px); }
   }
   @media print {
     .sidebar, .topbar, .progress, .mobile-topbar, .mobile-pager, .mobile-overlay, .mobile-more { display: none !important; }
     .content { margin-left: 0; padding-top: 0; }
     .section, .hero { width: 100%; min-height: auto; page-break-before: always; padding: 28px 20px; }
-    .hero { color: #fff !important; print-color-adjust: exact; }
+    .grid-2, .grid-3, .decision { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .bar-row { grid-template-columns: 180px 1fr 110px; }
+    .card, .callout, table { break-inside: avoid; }
+    .hero { color: #fff !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     details { break-inside: avoid; }
   }
 </style>
@@ -472,791 +305,555 @@
 <div class="progress" id="progress"></div>
 <aside class="sidebar" id="sidebar">
   <button class="drawer-close" id="drawerCloseBtn" type="button" aria-label="关闭目录">×</button>
-  <div class="side-title">六轴机器人离线运动学参数标定软件</div>
-  <div class="side-meta">算法原理、实现方法与工程验证<br>陆成洋 · 陆星宏</div>
+  <div class="side-title">六轴机器人离线运动学参数标定 v2.0</div>
+  <div class="side-meta">CR56耦合辨识、软件冻结与现场验证方案<br>陆成洋 · 陆星宏</div>
+  <div class="side-state"><b>当前状态</b><br>SOFTWARE_FROZEN<br>ROBOT_CONTROLLER_VALIDATION_PENDING</div>
   <nav id="nav"></nav>
 </aside>
 <header class="topbar">
-  <div><button class="control mobile-menu" id="menuBtn">目录</button> <span class="brand">算法技术汇报</span></div>
+  <div><span class="brand">v2.0 技术汇报与现场验证</span><span class="top-status" id="topStatus">离线软件已冻结</span></div>
   <div class="controls">
     <button class="control" id="presentBtn">演示模式</button>
     <button class="control" id="prevBtn">上一节</button>
     <button class="control" id="nextBtn">下一节</button>
     <button class="control" id="themeBtn">浅色</button>
     <button class="control" id="fullBtn">全屏</button>
-    <button class="control" onclick="window.print()">打印/PDF</button>
+    <button class="control" id="printBtn">打印 / PDF</button>
   </div>
 </header>
 <header class="mobile-topbar" aria-label="移动端导航">
   <button class="mobile-icon-button" id="mobileMenuBtn" type="button" aria-label="打开目录" aria-controls="sidebar" aria-expanded="false">☰</button>
-  <div class="mobile-title">六轴机器人标定</div>
-  <div class="mobile-page" id="mobileTopPage" aria-live="polite">0/23</div>
+  <div class="mobile-title">机器人标定 v2.0</div>
+  <div class="mobile-page" id="mobileTopPage" aria-live="polite">0/0</div>
   <button class="mobile-icon-button" id="mobileMoreBtn" type="button" aria-label="更多功能" aria-controls="mobileMoreMenu" aria-expanded="false">⋯</button>
 </header>
 <button class="mobile-overlay" id="mobileOverlay" type="button" aria-label="关闭弹出菜单" hidden></button>
 <nav class="mobile-pager" aria-label="移动端翻页">
   <button class="pager-button" id="mobilePrevBtn" type="button" aria-label="上一页">‹</button>
-  <span class="pager-status" id="mobileBottomPage" aria-live="polite">0/23</span>
+  <span class="pager-status" id="mobileBottomPage" aria-live="polite">0/0</span>
   <button class="pager-button" id="mobileNextBtn" type="button" aria-label="下一页">›</button>
 </nav>
 <section class="mobile-more" id="mobileMoreMenu" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" hidden>
-  <div class="mobile-more-head">
-    <span id="mobileMoreTitle">更多功能</span>
-    <button class="mobile-icon-button" id="mobileMoreCloseBtn" type="button" aria-label="关闭更多功能">×</button>
-  </div>
+  <div class="mobile-more-head"><span id="mobileMoreTitle">更多功能</span><button class="mobile-icon-button" id="mobileMoreCloseBtn" type="button" aria-label="关闭更多功能">×</button></div>
   <div class="mobile-more-grid">
-    <button class="mobile-action" id="mobilePresentBtn" type="button">
-      <span class="mobile-action-label">演示模式</span>
-      <span class="mobile-action-status" id="mobilePresentStatus">当前：阅读模式</span>
-    </button>
-    <button class="mobile-action" id="mobileThemeBtn" type="button">
-      <span class="mobile-action-label" id="mobileThemeLabel">切换为浅色</span>
-      <span class="mobile-action-status" id="mobileThemeStatus">当前：深色</span>
-    </button>
-    <button class="mobile-action" id="mobileFullBtn" type="button">
-      <span class="mobile-action-label">全屏</span>
-      <span class="mobile-action-status" id="mobileFullStatus">进入全屏显示</span>
-    </button>
-    <button class="mobile-action" id="mobilePrintBtn" type="button">
-      <span class="mobile-action-label">打印 / PDF</span>
-      <span class="mobile-action-status">打开系统打印界面</span>
-    </button>
+    <button class="mobile-action" id="mobilePresentBtn" type="button"><span class="mobile-action-label">演示模式</span><span class="mobile-action-status" id="mobilePresentStatus">当前：阅读模式</span></button>
+    <button class="mobile-action" id="mobileThemeBtn" type="button"><span class="mobile-action-label" id="mobileThemeLabel">切换为浅色</span><span class="mobile-action-status" id="mobileThemeStatus">当前：深色</span></button>
+    <button class="mobile-action" id="mobileFullBtn" type="button"><span class="mobile-action-label">全屏</span><span class="mobile-action-status" id="mobileFullStatus">进入全屏显示</span></button>
+    <button class="mobile-action" id="mobilePrintBtn" type="button"><span class="mobile-action-label">打印 / PDF</span><span class="mobile-action-status">打开系统打印界面</span></button>
   </div>
 </section>
-<main class="content">
 
+<main class="content">
 <section class="section hero" id="s0" data-title="封面">
   <div class="hero-grid">
     <div>
-      <h1>六轴机器人离线运动学参数标定软件</h1>
-      <p>从标准 DH 建模、激光坐标系配准、非线性最小二乘参数辨识，到留出验证、稳定性分析与 GUI 工程封装。</p>
+      <h1>六轴机器人离线运动学参数标定 v2.0</h1>
+      <p>从标准 DH、Kabsch 刚体配准与14参数联合辨识，到 CR56 耦合候选、Windows冻结发布，以及下一阶段真实机器人 A/B 激光复测方案。</p>
       <div class="hero-meta">
         <span>汇报人：陆成洋、陆星宏</span>
-        <span>定位：L1 离线运动学标定原型</span>
-        <span>结论：PASS_OFFLINE_INTERNAL</span>
+        <span>离线候选 CR56：1.064008</span>
+        <span>状态：软件已冻结，控制器验证待完成</span>
       </div>
     </div>
     <div class="hero-panel">
-      <h3>核心方法链</h3>
+      <h3>项目主线</h3>
       <div class="hero-flow">
-        <div><b>01</b> 50 组关节角与激光 XYZ 数据审计</div>
-        <div><b>02</b> 标准 DH 正运动学与有效 TCP 模型</div>
-        <div><b>03</b> Kabsch / SVD 刚体点云配准</div>
-        <div><b>04</b> 带边界非线性最小二乘与多起点</div>
-        <div><b>05</b> 留出验证、重复划分与可辨识性诊断</div>
+        <div><b>01</b> 50组关节角与激光XYZ数据建模</div>
+        <div><b>02</b> CR56=1采集基线下的相对耦合修正</div>
+        <div><b>03</b> 14参数有界非线性最小二乘</div>
+        <div><b>04</b> 留出、重复划分与可辨识性验证</div>
+        <div><b>05</b> Windows便携软件冻结与现场验证计划</div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section" id="s1" data-title="汇报结论先行">
+<section class="section" id="s1" data-title="结论先行">
   <div class="kicker">Executive summary</div>
-  <h2>先说结论：我们完成了什么</h2>
-  <p class="lead">我们没有发明新的基础数学公式，而是针对这台六轴机器人，把运动学建模、测量坐标系处理、参数选择、数值优化、内部验证和软件封装组合成了一套可运行、可复现、边界清晰的离线标定原型。</p>
+  <h2>当前结论：软件工程已经完成，物理认证还没有完成</h2>
+  <p class="lead">v2.0 已完成源码、算法、GUI、EXE、异路径、无Python电脑、文档和冻结发布验收。当前结果足以证明离线软件可运行、可复现，但仍不能把候选CR56直接等同于真实控制器最终参数。</p>
   <div class="grid-4">
-    <div class="card primary"><div class="metric">13.3679 <small>mm</small></div><b>原始名义模型 RMS</b><p class="muted">刚体配准后仍存在的整体位置误差。</p></div>
-    <div class="card green"><div class="metric">0.5244 <small>mm</small></div><b>7 参数全数据 RMS</b><p class="muted">参数少、解释清晰、固定留出表现好。</p></div>
-    <div class="card teal"><div class="metric">0.3909 <small>mm</small></div><b>18 参数全数据 RMS</b><p class="muted">自由度更多，对当前 50 点拟合能力更强。</p></div>
-    <div class="card orange"><div class="metric">10 <small>次</small></div><b>重复划分验证</b><p class="muted">检查模型是否依赖某一次偶然的数据划分。</p></div>
+    <div class="card primary"><div class="metric">1.064008</div><b>离线候选 CR56</b><p class="muted">相对于采集基线CR56=1的候选值。</p></div>
+    <div class="card green"><div class="metric">0.420879 <small>mm</small></div><b>全数据 RMS</b><p class="muted">正式值 0.420879142 mm；14参数模型在50点上的联合拟合结果。</p></div>
+    <div class="card teal"><div class="metric">0.544083 <small>mm</small></div><b>固定留出 RMS</b><p class="muted">正式值 0.544083365 mm；Kabsch只在训练集拟合后应用于验证集。</p></div>
+    <div class="card orange"><div class="metric">0.476301 <small>mm</small></div><b>重复划分中位数</b><p class="muted">正式值 0.476300758 mm；20次重复划分的验证RMS中位数。</p></div>
   </div>
-  <div class="callout limit"><b>结论边界：</b>当前 PASS 只代表同一批 50 点数据上的离线内部验收通过，不代表控制器参数已经认证，也不代表真实机器人在独立新姿态下必然提高精度。</div>
-  <div class="speaker"><b>汇报口径：</b>先把“已经做成什么”和“还不能证明什么”同时说清楚，避免导师误以为软件已经能够直接写入机器人。</div>
+  <div class="callout limit"><b>不能越过的边界：</b>0.420879 mm是整套14参数联合模型的离线结果，不是“只把CR56写入控制器后”的现场精度承诺。</div>
 </section>
 
-<section class="section" id="s2" data-title="问题定义与输入">
-  <div class="kicker">Problem definition</div>
-  <h2>标定问题本质：从观测结果反推模型偏差</h2>
+<section class="section" id="s2" data-title="项目状态">
+  <div class="kicker">Project status</div>
+  <h2>项目状态分层</h2>
+  <div class="grid-3">
+    <div class="card green"><h3>已完成：离线算法</h3><p>数据审计、DH建模、Kabsch配准、14参数优化、固定留出、20次重复划分、可辨识性和稳定性分析。</p></div>
+    <div class="card green"><h3>已完成：软件发布</h3><p>12项自动测试、Windows GUI、PyInstaller onedir、异路径运行、无Python电脑运行、v2.0最终冻结。</p></div>
+    <div class="card orange"><h3>待完成：真实机器人</h3><p>控制器CR56字段定义、符号确认、参数备份、低速方向测试、独立新姿态A/B激光复测和最终保留/回退决策。</p></div>
+  </div>
+  <div class="callout pass"><b>准确表述：</b>已完成六轴机器人CR56耦合参数离线辨识软件的开发、验证和v2.0冻结发布；真实机器人控制器参数认证待完成。</div>
+</section>
+
+<section class="section" id="s3" data-title="问题与输入">
+  <div class="kicker">Problem & inputs</div>
+  <h2>标定问题：用位置观测反推运动学与耦合偏差</h2>
   <div class="grid-2">
     <div>
-      <div class="flow">
-        <div class="flow-node">已知六轴关节角</div>
-        <div class="flow-node">正运动学预测 XYZ</div>
-        <div class="flow-node">与激光实测比较</div>
-        <div class="flow-node">反推参数修正量</div>
-      </div>
-      <div class="callout reason"><b>为什么不是直接补 XYZ？</b><br>固定补偿一个 XYZ 只对某个局部点有效；我们希望找到造成工作空间误差的底层运动学参数，使修正能随姿态变化正确传播。</div>
+      <div class="flow"><div class="flow-node">关节角 q</div><div class="flow-node">耦合与尺度映射</div><div class="flow-node">正运动学预测</div><div class="flow-node">激光XYZ比较</div><div class="flow-node">参数反演</div></div>
+      <div class="callout reason"><b>为什么不能直接补XYZ？</b>世界坐标中的固定偏置只对局部姿态有效；运动学参数修正会随关节姿态传播，才能解释整个工作空间中的系统误差。</div>
     </div>
     <div class="card">
-      <h3>三类核心输入</h3>
-      <table>
-        <tr><th>输入</th><th>尺寸</th><th>作用</th></tr>
-        <tr><td>六轴关节角</td><td>50×6</td><td>描述 50 个采集姿态，每行是 J1～J6。</td></tr>
-        <tr><td>激光实测 XYZ</td><td>50×3</td><td>每行对应同一姿态下的实际测量位置。</td></tr>
-        <tr><td>名义参数</td><td>1 套</td><td>P1～P7、名义减速比、耦合比，作为模型起点。</td></tr>
-      </table>
+      <h3>本次三份输入</h3>
+      <table><tr><th>文件</th><th>尺寸/内容</th><th>作用</th></tr><tr><td>joints.csv</td><td>50×6</td><td>J1～J6关节角，单位为度。</td></tr><tr><td>xyz.csv</td><td>50×3</td><td>对应姿态下激光跟踪仪实测XYZ，单位为mm。</td></tr><tr><td>nominal_parameters.xlsx</td><td>P1～P7、减速比、耦合比</td><td>提供名义几何与CR56=1采集基线。</td></tr></table>
     </div>
   </div>
-  <div class="callout"><b>“候选参数”不是 50 行数据中的一行。</b>它是优化器当前尝试的一整套修正量；同一套候选参数会同时应用到全部 50 个姿态。</div>
 </section>
 
-<section class="section" id="s3" data-title="任务边界">
-  <div class="kicker">Scope</div>
-  <h2>任务边界：第一版做什么、不做什么</h2>
-  <div class="grid-2">
-    <div class="card green">
-      <h3>本版本完成</h3>
-      <p>建立标准 DH 正运动学；处理未知激光坐标系；估计可开放的几何、零位、角度尺度和 TCP 修正；完成内部验证；输出报告；提供 GUI 和 Windows 可执行程序。</p>
-    </div>
-    <div class="card orange">
-      <h3>本版本明确不做</h3>
-      <p>动力学辨识、轨迹规划、逆运动学、伺服控制、实时闭环控制、自动写入控制器、无人监督真实机器人试验、运行时大模型接入。</p>
-    </div>
+<section class="section" id="s4" data-title="数据审计">
+  <div class="kicker">Data audit</div>
+  <h2>数据审计：优化前先排除结构性错误</h2>
+  <div class="grid-3">
+    <div class="card"><h3>结构</h3><p>关节数据50×6、XYZ数据50×3；行数一致；数值有限；无重复行。</p></div>
+    <div class="card"><h3>工作空间覆盖</h3><p>J1～J6均具有较大角度跨度，XYZ覆盖约1.77 m × 3.36 m × 2.34 m。</p></div>
+    <div class="card"><h3>关键语义</h3><p>CSV是在控制器名义CR56=1时采集；首个默认姿态J5约为90°，固定角偏置不能照搬旧机器人假设。</p></div>
   </div>
-  <div class="callout warn"><b>为什么必须先冻结边界？</b>标定、控制、轨迹规划和动力学是不同问题。范围不清会导致算法无法验收，也会让“误差下降”被错误解释为整机性能已经解决。</div>
+  <div class="callout warn"><b>风险：</b>单位、轴顺序、行对应、正方向或“CSV是否已补偿”的语义错误，都可能被优化器用错误参数强行吸收，产生低残差但错误模型。</div>
 </section>
 
-<section class="section" id="s4" data-title="总体算法架构">
+<section class="section" id="s5" data-title="算法架构">
   <div class="kicker">Architecture</div>
   <h2>总体算法链路</h2>
-  <div class="flow">
-    <div class="flow-node">读取三份数据</div>
-    <div class="flow-node">数据完整性审计</div>
-    <div class="flow-node">建立标准 DH 模型</div>
-    <div class="flow-node">冻结 7/18 参数集合</div>
-    <div class="flow-node">计算名义误差基线</div>
-    <div class="flow-node">Kabsch 配准</div>
-    <div class="flow-node">非线性最小二乘</div>
-    <div class="flow-node">留出与稳定性验证</div>
-    <div class="flow-node">可辨识性诊断</div>
-    <div class="flow-node">输出候选参数与报告</div>
-  </div>
+  <div class="flow"><div class="flow-node">读取与审计</div><div class="flow-node">名义参数映射</div><div class="flow-node">CR56相对修正</div><div class="flow-node">标准DH正运动学</div><div class="flow-node">有效TCP</div><div class="flow-node">Kabsch配准</div><div class="flow-node">TRF优化</div><div class="flow-node">留出与重复划分</div><div class="flow-node">可辨识性诊断</div><div class="flow-node">报告输出</div></div>
   <div class="grid-3">
-    <div class="card primary"><h3>物理层</h3><p>标准 DH、零位、几何尺寸、角度尺度、TCP。</p></div>
-    <div class="card teal"><h3>数学层</h3><p>Kabsch/SVD、残差、TRF 非线性最小二乘、数值雅可比。</p></div>
-    <div class="card green"><h3>验证层</h3><p>全数据拟合、固定留出、10 次重复划分、可辨识性和稳定性。</p></div>
+    <div class="card primary"><h3>物理层</h3><p>DH几何、关节零位、等效角度尺度、有效TCP、J5→J6单向耦合。</p></div>
+    <div class="card teal"><h3>数值层</h3><p>SVD、Kabsch、有界非线性最小二乘、数值雅可比与多初值。</p></div>
+    <div class="card green"><h3>验证层</h3><p>全数据、固定40/10留出、20次重复划分、边界、灵敏度、秩与相关性。</p></div>
   </div>
-  <div class="speaker"><b></b>这一页只讲全局结构。后面每一页解释一个模块“做什么、为什么这么做、解决什么风险”。</div>
 </section>
 
-<section class="section" id="s5" data-title="数据审计">
-  <div class="kicker">Data audit</div>
-  <h2>第一道闸门：先证明数据可以被正确使用</h2>
-  <div class="grid-3">
-    <div class="card"><h3>结构检查</h3><p>关节 CSV 应为 6 列，XYZ CSV 应为 3 列；两者行数必须一致；数据点少于 20 时停止运行。</p></div>
-    <div class="card"><h3>数值检查</h3><p>检查非数值、NaN、无穷值、重复行、各轴取值范围和姿态跨度。</p></div>
-    <div class="card"><h3>语义检查</h3><p>确认单位是度和毫米，列顺序是 J1～J6 / X～Z，且第 i 行关节角对应第 i 行激光点。</p></div>
-  </div>
-  <div class="callout reason"><b>为什么数据审计不是形式主义？</b>一行错位、单位错写或轴顺序错位，都可能被优化器用“错误参数”强行吸收，最后得到低误差但完全错误的机器人模型。</div>
-</section>
-
-<section class="section" id="s6" data-title="标准DH正运动学">
+<section class="section" id="s6" data-title="标准DH模型">
   <div class="kicker">Kinematics</div>
-  <h2>标准 DH：把六轴结构变成可计算的矩阵链</h2>
+  <h2>标准 DH：把六轴机构转换为矩阵链</h2>
   <div class="grid-2">
-    <div>
-      <div class="flow">
-        <div class="flow-node">基座 B</div><div class="flow-node">J1</div><div class="flow-node">J2</div><div class="flow-node">J3</div><div class="flow-node">J4</div><div class="flow-node">J5</div><div class="flow-node">J6</div><div class="flow-node">法兰 / TCP</div>
-      </div>
-      <div class="formula">T⁰₆(q,θ) = T⁰₁ · T¹₂ · T²₃ · T³₄ · T⁴₅ · T⁵₆</div>
-      <p class="muted">每一级 4×4 齐次变换同时表达旋转和位移，连续相乘后得到末端相对于机器人基座的位置和姿态。</p>
-    </div>
-    <div class="card">
-      <h3>P 参数映射</h3>
-      <table>
-        <tr><th>DH 项</th><th>参数</th><th>含义</th></tr>
-        <tr><td>d1</td><td>P1</td><td>第一轴方向的结构距离</td></tr>
-        <tr><td>a1</td><td>P2</td><td>相邻轴之间的连杆偏置</td></tr>
-        <tr><td>d2</td><td>P3</td><td>第二级轴向偏置</td></tr>
-        <tr><td>a2</td><td>P4</td><td>主要连杆长度之一</td></tr>
-        <tr><td>a3</td><td>P5</td><td>腕部前级几何长度</td></tr>
-        <tr><td>d4</td><td>P6</td><td>腕部轴向距离</td></tr>
-        <tr><td>d6</td><td>P7</td><td>末端轴向距离</td></tr>
-      </table>
-    </div>
+    <div><div class="formula">T⁰₆(q,θ) = T⁰₁ · T¹₂ · T²₃ · T³₄ · T⁴₅ · T⁵₆</div><p class="muted">每一级4×4齐次变换同时描述旋转与位移，连续相乘得到法兰相对于机器人基座的位置和姿态。</p><div class="callout reason"><b>选择DH的原因：</b>数据量只有50点，机构拓扑明确，参数需要可解释、可测试并能与控制器工程语义对应。</div></div>
+    <div class="card"><h3>P参数映射</h3><table><tr><th>DH项</th><th>参数</th></tr><tr><td>d1</td><td>P1</td></tr><tr><td>a1</td><td>P2</td></tr><tr><td>d2</td><td>P3</td></tr><tr><td>a2</td><td>P4</td></tr><tr><td>a3</td><td>P5</td></tr><tr><td>d4</td><td>P6</td></tr><tr><td>d6</td><td>P7</td></tr></table></div>
   </div>
-  <div class="callout reason"><b>为什么选 DH 而不是神经网络？</b>当前只有 50 个点，而且机器人结构、轴关系和参数都具有明确物理意义。DH 模型可解释、可测试、能映射回控制器，不需要大规模训练数据。</div>
 </section>
 
-<section class="section" id="s7" data-title="TCP与测量模型">
+<section class="section" id="s7" data-title="TCP测量模型">
   <div class="kicker">Measurement model</div>
-  <h2>激光测到的通常不是法兰原点，因此必须加入有效 TCP</h2>
+  <h2>激光测量靶点不是法兰原点：必须建模有效TCP</h2>
   <div class="grid-2">
-    <div class="card primary">
-      <h3>法兰到测量靶点</h3>
-      <p>激光靶球中心相对于法兰可能存在固定偏移：</p>
-      <div class="formula">p_target = p_flange + R_flange · [tcp_x, tcp_y, tcp_z]ᵀ</div>
-      <p class="muted">法兰姿态变化时，同一个 TCP 偏置会在机器人基坐标系中旋转，因此不能简单当成固定世界坐标补偿。</p>
-    </div>
-    <div class="card teal">
-      <h3>为什么这一步必要</h3>
-      <p>如果忽略靶球偏置，算法可能把“靶球没有装在法兰中心”错误解释成“连杆长度或关节零位有误”。</p>
-      <div class="callout limit"><b>边界：</b>这里得到的是有效测量靶点偏置，未经现场确认不能直接称为控制器正式 TCP。</div>
-    </div>
+    <div class="card primary"><h3>法兰到靶球中心</h3><div class="formula">p_target = p_flange + R_flange · [tcp_x, tcp_y, tcp_z]ᵀ</div><p>靶球偏置会随法兰姿态旋转，不能被当作固定世界坐标平移。</p></div>
+    <div class="card orange"><h3>解释边界</h3><p>软件输出的是“有效测量目标TCP”，用于解释激光靶点位置；它不是经过控制器工具坐标系标定认证的正式TCP。</p></div>
   </div>
 </section>
 
-<section class="section" id="s8" data-title="坐标系差异与Kabsch">
-  <div class="kicker">Rigid alignment</div>
-  <h2>Kabsch：先把两套坐标系的整体差异拿掉</h2>
-  <div class="grid-2">
-    <div>
-      <h3>为什么不能直接相减</h3>
-      <p>正运动学输出位于机器人基坐标系 B；激光测量位于激光坐标系 L。二者的原点和轴方向通常不同，同一个物理点会有完全不同的 XYZ 数值。</p>
-      <div class="formula">pᴸ = Rᴸᴮ · pᴮ + tᴸᴮ</div>
-    </div>
-    <div class="card soft">
-      <h3>Kabsch 允许什么</h3>
-      <p><span class="tag">统一旋转</span><span class="tag">统一平移</span></p>
-      <h3>不允许什么</h3>
-      <p><span class="tag">缩放</span><span class="tag">拉伸</span><span class="tag">扭曲</span><span class="tag">逐点单独移动</span></p>
-    </div>
-  </div>
-  <div class="steps">
-    <div class="step"><div><h3>两团点分别去中心</h3><p class="muted">计算理论点云和实测点云的质心，先消除整体平移。</p></div></div>
-    <div class="step"><div><h3>利用 SVD 求最佳旋转</h3><p class="muted">根据 50 对已知对应点的整体方向关系，求使平方误差最小的旋转矩阵。</p></div></div>
-    <div class="step"><div><h3>由两团点中心恢复平移</h3><p class="muted">t = 实测中心 − R × 理论中心。</p></div></div>
-  </div>
-  <div class="callout reason"><b>设计原则：</b>Kabsch 负责“把整张纸摆正”；机器人参数优化负责“修正纸上画错的长度与角度”。两者职责分开，避免把坐标系误差误判为机械参数误差。</div>
+<section class="section" id="s8" data-title="Kabsch配准">
+  <div class="kicker">Rigid registration</div>
+  <h2>Kabsch / SVD：只消除机器人基座与激光坐标系之间的刚体差异</h2>
+  <div class="diagram"><div class="loop"><div class="box">机器人模型预测点云<br>P</div><div class="arrow">→</div><div class="box">求解最优旋转R与平移t<br>min Σ‖RPᵢ+t−Qᵢ‖²</div><div class="arrow">→</div><div class="box">激光测量坐标系中的预测点云</div><div class="return">Kabsch只能吸收刚体R、t，不能吸收尺度、连杆长度、零位、耦合或非刚性形变</div></div></div>
+  <div class="callout warn"><b>验证规则：</b>留出验证中，R与t只能使用训练点拟合，再原样应用到验证点；不能使用全部50点重新配准验证集。</div>
 </section>
 
-<section class="section" id="s9" data-title="参数集合设计">
+<section class="section" id="s9" data-title="14参数模型">
   <div class="kicker">Parameterization</div>
-  <h2>为什么同时设计 7 参数和 18 参数模型</h2>
+  <h2>推荐模型：14参数CR56耦合模型</h2>
+  <div class="grid-4">
+    <div class="card primary"><div class="metric">4</div><b>J2～J5零位</b><p class="muted">补偿关节角常量偏置。</p></div>
+    <div class="card teal"><div class="metric">6</div><b>J1～J6等效尺度</b><p class="muted">输入角度的等效倍率修正。</p></div>
+    <div class="card orange"><div class="metric">3</div><b>有效TCP XYZ</b><p class="muted">法兰到激光靶点偏置。</p></div>
+    <div class="card violet"><div class="metric">1</div><b>ΔCR56</b><p class="muted">相对于名义CR56=1的修正。</p></div>
+  </div>
+  <div class="callout reason"><b>为什么固定几何P2～P6？</b>加入几何修正的19参数模型只带来约0.02 mm内部收益，却显著增加复杂度和参数相关性；v2.0选择可解释性和稳定性更强的14参数模型。</div>
+</section>
+
+<section class="section" id="s10" data-title="CR56耦合模型">
+  <div class="kicker">Coupling model</div>
+  <h2>CR56：J5影响J6，J6不反向影响J5</h2>
   <div class="grid-2">
-    <div class="card green">
-      <h3>7 参数保守模型</h3>
-      <p><span class="tag">J2 零位</span><span class="tag">J3 零位</span><span class="tag">J4 零位</span><span class="tag">J5 零位</span><span class="tag">TCP X</span><span class="tag">TCP Y</span><span class="tag">TCP Z</span></p>
-      <p><b>定位：</b>参数少、物理解释直接、过拟合风险低，适合作为第一版候选方案。</p>
-    </div>
-    <div class="card primary">
-      <h3>18 参数探索模型</h3>
-      <p><span class="tag">P2～P6</span><span class="tag">J2～J5 零位</span><span class="tag">J1～J6 角度尺度</span><span class="tag">TCP XYZ</span></p>
-      <p><b>定位：</b>进一步探索几何尺寸、角度尺度等更多潜在误差来源，但需要更强的可辨识性与独立验证。</p>
-    </div>
+    <div class="card primary"><h3>老师确认的物理关系</h3><p>J5转动会引起J6侧耦合；J6转动不影响J5；采集数据时控制器采用名义CR56=1；该数值不一定准确，需要重新辨识。</p></div>
+    <div class="card teal"><h3>软件避免重复补偿</h3><div class="formula">CR₅₆,candidate = CR₅₆,nominal + ΔCR₅₆</div><div class="formula">q₆,eff = q₆,csv + sign · ΔCR₅₆(q₅,csv − q₅,ref)</div><div class="formula">当前配置：CR₅₆,nominal = 1，q₅,ref = 90°，sign = −1</div><div class="formula">q₆,eff = q₆,csv − ΔCR₅₆(q₅,csv − 90°)</div><p class="muted">数据在控制器名义CR56=1时采集，软件只估计相对于1的修正量。当ΔCR56=0时，模型严格退化为采集基线，不会把完整耦合关系重复施加一次。</p></div>
   </div>
-  <div class="callout warn"><b>为什么不是参数越多越好？</b>自由度增加一定会提高训练拟合能力，但也会增加参数互相抵消、结果不唯一和过拟合风险。</div>
+  <div class="callout limit"><b>符号不可由XYZ单独确定：</b>当前软件符号约定下，离线候选值为1.064007983（页面简写1.064008）。把耦合符号反转时，拟合误差完全相同，只是ΔCR56符号镜像，数学上约为0.935992。该镜像值不是可供二选一试写的控制器建议；实际输入值只能在确认厂家公式、J5/J6方向和字段定义后确定。</div>
 </section>
 
-<section class="section" id="s10" data-title="为什么固定P1、J1、P7">
-  <div class="kicker">Observability</div>
-  <h2>为什么固定 P1、J1 零位和 P7：这是可辨识性处理，不是漏做</h2>
-  <div class="grid-3">
-    <div class="card orange"><h3>P1 与整体平移</h3><p>P1 的主要效果类似于整团点云沿某方向平移，容易被 Kabsch 的平移 t 吸收。</p></div>
-    <div class="card orange"><h3>J1 零位与整体旋转</h3><p>J1 零位变化近似让整团工作空间绕底座旋转，容易与 Kabsch 的旋转 R 混淆。</p></div>
-    <div class="card orange"><h3>P7 与 TCP Z</h3><p>两者都可能表现为末端轴向距离变化，当前 XYZ 数据很难把二者分别估计。</p></div>
-  </div>
-  <div class="callout reason"><b>核心判断：</b>公式里存在某个参数，不代表当前数据能够单独、稳定地求出它。不可辨识参数即使被优化器输出，也可能只是任意分配的数字。</div>
-</section>
-
-<section class="section" id="s11" data-title="优化目标与TRF">
+<section class="section" id="s11" data-title="目标函数与优化">
   <div class="kicker">Optimization</div>
-  <h2>带边界非线性最小二乘：寻找总体残差最小的参数</h2>
-  <div class="formula">min₍θ₎ Σᵢ ‖ R(θ) · pᵢ,pred(θ) + t(θ) − pᵢ,meas ‖²</div>
-  <div class="grid-3" style="margin-top:20px">
-    <div class="card primary"><h3>为什么是非线性</h3><p>正运动学包含 sin、cos、关节角偏置、尺度修正和多级矩阵相乘，参数与末端 XYZ 不是线性关系。</p></div>
-    <div class="card teal"><h3>为什么设置边界</h3><p>防止优化器通过极端几何值、巨大零位偏差或不合理 TCP 来换取数学上的低误差。</p></div>
-    <div class="card green"><h3>为什么使用多起点</h3><p>非线性优化可能落入局部最优。完整拟合从 3 个起点运行，选目标函数最低的一次。</p></div>
-  </div>
-  <table style="margin-top:20px">
-    <tr><th>参数类别</th><th>边界</th><th>工程含义</th></tr>
-    <tr><td>几何修正</td><td>±20 mm</td><td>限制结构尺寸修正保持在可解释范围。</td></tr>
-    <tr><td>关节零位</td><td>±5°</td><td>避免用巨大角度偏差吸收模型错误。</td></tr>
-    <tr><td>角度尺度</td><td>±3%</td><td>仅作为等效角度映射，不直接认证真实减速比。</td></tr>
-    <tr><td>TCP 偏置</td><td>±50 mm</td><td>覆盖合理的靶点安装偏移，同时限制异常解。</td></tr>
-  </table>
-</section>
-
-<section class="section" id="s12" data-title="优化器核心循环">
-  <div class="kicker">Inner loop</div>
-  <h2>每一次候选参数评价，程序内部到底发生什么</h2>
-  <div class="diagram">
-    <div class="loop">
-      <div class="box">优化器提出第 k 组候选参数 θₖ</div><div class="arrow">→</div>
-      <div class="box">名义参数 + 候选修正量<br>形成当前机器人模型</div><div class="arrow">→</div>
-      <div class="box">50 组关节角分别做正运动学<br>得到 50 个理论点</div>
-      <div class="box">理论点云与激光点云<br>Kabsch 求最佳 R、t</div><div class="arrow">→</div>
-      <div class="box">计算 50×3 = 150 个残差分量</div><div class="arrow">→</div>
-      <div class="box">TRF 判断参数应向哪个方向更新</div>
-      <div class="return">若未收敛：产生 θₖ₊₁，重新计算全部 50 点与 Kabsch 配准 ↺</div>
-    </div>
-  </div>
-  <div class="callout"><b>为什么每次都要重新 Kabsch？</b>候选机器人参数一变，理论点云的位置、方向和形状都会变化，因此每一组候选参数都必须在自身最佳坐标对齐条件下被公平评价。</div>
-  <div class="speaker"><b>汇报口径：</b>这是整份汇报最重要的一页。导师只要听懂这一循环，就能理解软件不是一次计算，而是在“候选参数—点云—配准—残差—更新”之间反复迭代。</div>
-</section>
-
-<section class="section" id="s13" data-title="参数可辨识性">
-  <div class="kicker">Identifiability</div>
-  <h2>可辨识性：数据能不能把某个参数单独、稳定地反推出</h2>
-  <div class="grid-2">
-    <div class="card">
-      <h3>数值雅可比的直观含义</h3>
-      <p>程序对每个活动参数施加一个很小的正负扰动，观察 150 个残差分量怎样变化。每个参数因此形成一条对测量结果的“影响指纹”。</p>
-      <div class="formula">J[:,j] ≈ [r(θ + δeⱼ) − r(θ − δeⱼ)] / 2δ</div>
-    </div>
-    <div class="card soft">
-      <h3>检查指标</h3>
-      <p><span class="tag">灵敏度</span><span class="tag">SVD 奇异值</span><span class="tag">数值秩</span><span class="tag">条件数</span><span class="tag">参数相关性</span></p>
-      <p><b>可辨识：</b>影响明显且与其他参数不同。<br><b>有条件：</b>存在一定混淆或依赖数据覆盖。<br><b>弱：</b>当前数据对该参数几乎没有独立信息。</p>
-    </div>
-  </div>
-  <div class="callout warn"><b>低训练误差不代表参数正确。</b>两个参数如果对所有点产生近似相同的影响，优化器可以让它们互相抵消，得到很多套同样低误差的解。</div>
-</section>
-
-<section class="section" id="s14" data-title="验证与稳定性">
-  <div class="kicker">Validation</div>
-  <h2>三层验证：不是只看 50 点拟合得多低</h2>
+  <h2>有界非线性最小二乘：同一组参数同时解释全部姿态</h2>
+  <div class="formula">min<sub>θ</sub> Σᵢ ρ(‖R(θ)pᵢ<sup>pred</sup>(θ)+t(θ)−pᵢ<sup>meas</sup>‖²)</div>
   <div class="grid-3">
-    <div class="card primary"><h3>全数据拟合</h3><p>使用全部 50 点，得到当前数据条件下的最终候选参数和总体误差。</p></div>
-    <div class="card teal"><h3>固定留出验证</h3><p>40 点训练、10 点验证；验证点不参与参数优化，检查对未见姿态的预测能力。</p></div>
-    <div class="card green"><h3>10 次重复划分</h3><p>更换 40/10 划分并重新标定，检查验证误差和参数是否稳定。</p></div>
-  </div>
-  <div class="split"><div class="train">40 个训练点：拟合参数与求 Kabsch</div><div class="valid">10 个验证点：只考试</div></div>
-  <div class="callout reason"><b>防止数据泄漏：</b>固定留出验证中，坐标系的 R、t 也只能由训练点求出，然后原样应用到验证点；否则验证点已经参与配准，评价会偏乐观。</div>
-</section>
-
-<section class="section" id="s15" data-title="标定结果">
-  <div class="kicker">Results</div>
-  <h2>当前 50 点数据上的离线结果</h2>
-  <div class="bars">
-    <div class="bar-row"><b>名义模型</b><div class="bar-track"><div class="bar-fill nominal" style="width:100%"></div></div><div class="bar-value">13.3679 mm</div></div>
-    <div class="bar-row"><b>7 参数</b><div class="bar-track"><div class="bar-fill" style="width:3.92%"></div></div><div class="bar-value">0.5244 mm</div></div>
-    <div class="bar-row"><b>18 参数</b><div class="bar-track"><div class="bar-fill" style="width:2.92%"></div></div><div class="bar-value">0.3909 mm</div></div>
-  </div>
-  <table style="margin-top:26px">
-    <tr><th>模型</th><th>全部 50 点 RMS</th><th>固定留出 RMS</th><th>10 次中位数</th><th>10 次最大值</th></tr>
-    <tr><td><b>7 参数保守模型</b></td><td>0.5244 mm</td><td>0.4185 mm</td><td>0.5334 mm</td><td>0.7894 mm</td></tr>
-    <tr><td><b>18 参数探索模型</b></td><td>0.3909 mm</td><td>0.5516 mm</td><td>0.5013 mm</td><td>0.7343 mm</td></tr>
-  </table>
-  <div class="callout"><b>结果解释：</b>18 参数的全数据拟合更低，这是自由度更多的自然结果；7 参数在固定留出集上反而更好，因此现阶段不能简单用“训练 RMS 最低”判断最终方案。</div>
-</section>
-
-<section class="section" id="s16" data-title="7参数与18参数解读">
-  <div class="kicker">Interpretation</div>
-  <h2>为什么当前优先把 7 参数视为保守候选</h2>
-  <div class="grid-2">
-    <div class="card green">
-      <h3>7 参数的优势</h3>
-      <p>参数更少；结果更容易解释；与外部坐标系和几何参数的混淆较少；固定留出验证为 0.4185 mm；适合作为第一阶段现场复测候选。</p>
-    </div>
-    <div class="card primary">
-      <h3>18 参数的价值</h3>
-      <p>能探索几何尺寸和角度尺度等更多误差来源；全部 50 点 RMS 达到 0.3909 mm；适合作为研究和可辨识性诊断工具。</p>
-    </div>
-  </div>
-  <div class="callout warn"><b>最终选择依据：</b>必须使用一批完全独立的新姿态，在同一批点上对比原参数与候选参数。当前内部指标只能决定“值得进一步验证”，不能直接决定“写入哪套参数”。</div>
-</section>
-
-<section class="section" id="s17" data-title="GUI与软件架构">
-  <div class="kicker">Engineering implementation</div>
-  <h2>GUI 的作用：把已验证的算法变成可操作工具</h2>
-  <div class="grid-2">
-    <div>
-      <div class="flow">
-        <div class="flow-node">选择三份文件</div><div class="flow-node">检查数据</div><div class="flow-node">选择 7/18 参数</div><div class="flow-node">后台运行算法</div><div class="flow-node">查看指标和图像</div><div class="flow-node">导出 HTML 报告</div>
-      </div>
-      <div class="callout reason"><b>工程顺序：</b>先让命令行核心算法通过测试和验收，再开发 GUI。GUI 不重新实现算法，只负责输入、状态管理、展示和报告导出。</div>
-    </div>
-    <div class="card">
-      <h3>主要 GUI 能力</h3>
-      <p>自动加载示例数据；路径检查；中文状态提示；模型说明；后台任务避免界面卡死；四项核心指标；三类图像；结果目录与 HTML 报告；覆盖确认；异常提示。</p>
-      <h3>发布方式</h3>
-      <p>PyInstaller Windows x64 onedir 打包。用户完整解压目录后可运行，不需要自行安装 Python、NumPy、SciPy 或 PySide6。</p>
-    </div>
+    <div class="card"><h3>优化器</h3><p>Trust Region Reflective（TRF），支持参数上下界。</p></div>
+    <div class="card"><h3>多初值</h3><p>多起点减少局部最优和初值偶然性的影响。</p></div>
+    <div class="card"><h3>鲁棒损失</h3><p>Linear、Soft-L1、Huber均得到约1.0640的候选CR56。</p></div>
   </div>
 </section>
 
-<section class="section" id="s18" data-title="输出与可复现性">
-  <div class="kicker">Outputs</div>
-  <h2>软件输出的不只是一个参数表，而是一套可审计结果</h2>
+<section class="section" id="s12" data-title="验证设计">
+  <div class="kicker">Validation</div>
+  <h2>不能只看训练误差：固定留出 + 20次重复划分</h2>
+  <div class="split"><div class="train">40点训练：优化参数并拟合Kabsch R,t</div><div class="valid">10点验证：只应用训练结果</div></div>
+  <div class="grid-3">
+    <div class="card primary"><h3>固定留出</h3><p>使用固定40/10划分，检查未参与优化的点是否仍保持低误差。</p></div>
+    <div class="card teal"><h3>重复划分</h3><p>进行20次不同训练/验证划分，统计中位数、最大值和CR56标准差。</p></div>
+    <div class="card orange"><h3>可辨识性</h3><p>数值雅可比、灵敏度、SVD秩、条件数、参数相关和边界状态。</p></div>
+  </div>
+</section>
+
+<section class="section" id="s13" data-title="模型对比">
+  <div class="kicker">Model comparison</div>
+  <h2>开放CR56不是“多一个参数而已”，而是显著改变验证表现</h2>
   <table>
-    <tr><th>输出</th><th>作用</th></tr>
-    <tr><td>calibrated_parameters.yaml</td><td>名义值、候选标定值、修正量、固定/辨识状态、坐标配准 R 与 t。</td></tr>
-    <tr><td>calibration_report.json</td><td>输入哈希、运行环境、模型假设、优化状态、验证、警告和 PASS 条件。</td></tr>
-    <tr><td>point_errors.csv</td><td>50 个点的关节角、实测 XYZ、标定前后预测和逐点残差。</td></tr>
-    <tr><td>parameter_identifiability.csv</td><td>参数灵敏度、相关性和可辨识性诊断。</td></tr>
-    <tr><td>parameter_stability.csv / stability_runs.csv</td><td>重复划分下的参数统计和每次验证结果。</td></tr>
-    <tr><td>PNG 图像与 HTML 报告</td><td>逐点误差、点云对齐、残差向量和可视化综合汇报。</td></tr>
+    <tr><th>模型</th><th>CR56</th><th>全数据RMS</th><th>固定留出RMS</th><th>重复划分中位数</th></tr>
+    <tr><td>M13</td><td>固定为1</td><td>1.087906 mm</td><td>冻结摘要未单列</td><td>冻结摘要未单列</td></tr>
+    <tr><td><b>M14</b></td><td><b>估计ΔCR56</b></td><td><b>0.420879 mm</b></td><td><b>0.544083 mm</b></td><td><b>0.476301 mm</b></td></tr>
   </table>
-  <div class="callout reason"><b>为什么记录输入哈希和配置？</b>同样的代码、输入文件和配置应该能够重新计算出同样结果，避免“参数来自哪一版数据”无法追溯。</div>
+  <div class="grid-3" style="margin-top:18px">
+    <div class="card green"><div class="metric">≈61%</div><b>全数据改善</b></div>
+    <div class="card green"><div class="metric">≈63%</div><b>固定留出改善</b></div>
+    <div class="card green"><div class="metric">≈65%</div><b>重复划分中位数改善</b></div>
+  </div>
+  <div class="callout"><b>解释：</b>CR56是当前数据中的重要误差来源之一，但它仍与角度尺度、零位和TCP共同构成联合模型。</div>
 </section>
 
-<section class="section" id="s19" data-title="PASS与结论边界">
-  <div class="kicker">Acceptance boundary</div>
-  <h2><span class="status-pass">PASS_OFFLINE_INTERNAL</span> 到底证明了什么</h2>
+<section class="section" id="s14" data-title="离线结果">
+  <div class="kicker">Offline results</div>
+  <h2>v2.0 离线正式结果</h2>
+  <div class="grid-4">
+    <div class="card primary"><div class="metric">77.492816 <small>mm</small></div><b>名义模型RMS</b></div>
+    <div class="card green"><div class="metric">0.420879 <small>mm</small></div><b>标定后全数据RMS</b><p class="muted">正式值 0.420879142 mm</p></div>
+    <div class="card teal"><div class="metric">0.544083 <small>mm</small></div><b>固定留出RMS</b><p class="muted">正式值 0.544083365 mm</p></div>
+    <div class="card orange"><div class="metric">0.832005 <small>mm</small></div><b>20次划分最大RMS</b><p class="muted">正式值 0.832005198 mm</p></div>
+  </div>
+  <div class="bars" style="margin-top:24px">
+    <div class="bar-row"><span>名义模型</span><div class="bar-track"><div class="bar-fill nominal" style="width:100%"></div></div><span class="bar-value">77.492816 mm</span></div>
+    <div class="bar-row"><span>14参数全数据</span><div class="bar-track"><div class="bar-fill green" style="width:8%"></div></div><span class="bar-value">0.420879 mm</span></div>
+    <div class="bar-row"><span>固定留出</span><div class="bar-track"><div class="bar-fill" style="width:10%"></div></div><span class="bar-value">0.544083 mm</span></div>
+  </div>
+  <div class="callout pass"><b>状态：</b><span class="status-pass">PASS_OFFLINE_INTERNAL_COUPLING</span>。该状态表示离线内部验收通过，不表示真实机器人控制器参数已经认证。</div>
+</section>
+
+<section class="section" id="s15" data-title="稳定性与可辨识性">
+  <div class="kicker">Identifiability</div>
+  <h2>候选CR56在内部划分中稳定，但仍需现场确认物理含义</h2>
+  <div class="grid-3">
+    <div class="card primary"><div class="metric">0.000962</div><b>CR56跨划分标准差</b><p class="muted">20次重复划分下结果集中。</p></div>
+    <div class="card teal"><div class="metric">1.0563</div><b>去掉J6尺度后的CR56</b><p class="muted">说明CR56结论不完全依赖J6角度尺度。</p></div>
+    <div class="card orange"><div class="metric">≈0.593 <small>mm</small></div><b>去掉J6尺度后的RMS</b><p class="muted">精度有所下降，但仍保持亚毫米量级。</p></div>
+  </div>
+  <div class="callout warn"><b>重要限制：</b>位置测量对末端旋转轴的可观测性取决于靶点是否偏离J6轴；位置-only数据不能替代姿态测量，也不能自动证明控制器内部减速比物理值。</div>
+</section>
+
+<section class="section" id="s16" data-title="软件输出">
+  <div class="kicker">Deliverables</div>
+  <h2>每次标定固定生成11类结果文件</h2>
+  <div class="grid-3">
+    <div class="card"><h3>参数与报告</h3><p>acceptance_summary.md<br>calibrated_parameters.yaml<br>calibration_report.json<br>run_log.txt</p></div>
+    <div class="card"><h3>诊断数据</h3><p>point_errors.csv<br>parameter_identifiability.csv<br>parameter_stability.csv<br>stability_runs.csv<br>effective_joint_angles.csv</p></div>
+    <div class="card"><h3>可视化</h3><p>point_cloud_alignment.png<br>residuals_before_after.png</p></div>
+  </div>
+  <div class="callout reason"><b>effective_joint_angles.csv的作用：</b>审计原始J5/J6、CR56相对修正和最终有效J6，避免耦合被重复施加或符号误用。</div>
+</section>
+
+<section class="section" id="s17" data-title="软件工程验收">
+  <div class="kicker">Software verification</div>
+  <h2>Windows软件已经完成完整交付链验证</h2>
+  <div class="timeline">
+    <div class="timeline-item"><div class="timeline-dot">1</div><div class="timeline-body"><b>环境与自动测试</b><br>Python 3.11.9，自动测试结果 <b>12 passed</b>，compileall通过。</div></div>
+    <div class="timeline-item"><div class="timeline-dot">2</div><div class="timeline-body"><b>算法复现</b><br>Windows本机重新计算结果与正式结果仅有约10⁻⁶ mm浮点差异。</div></div>
+    <div class="timeline-item"><div class="timeline-dot">3</div><div class="timeline-body"><b>GUI真实窗口：PASS</b><br>默认data_coupled、14参数模型、无假死、11/11结果文件、两张图正常。</div></div>
+    <div class="timeline-item"><div class="timeline-dot">4</div><div class="timeline-body"><b>PyInstaller 6.21.0 便携包</b><br>onedir + windowed；异路径便携运行：PASS；默认路径随解压目录更新。</div></div>
+    <div class="timeline-item"><div class="timeline-dot">5</div><div class="timeline-body"><b>无Python电脑：PASS</b><br>ZIP在未安装Python的Windows电脑上完整启动、计算和导出。</div></div>
+  </div>
+  <div class="callout"><b>Windows便携软件 ZIP SHA-256：</b><br><code>D745AD45A45994145268433245566FA4DD7FFD21500D9A636305BB6ADEEDD94B</code></div>
+</section>
+
+<section class="section" id="s18" data-title="v2.0冻结">
+  <div class="kicker">Release freeze</div>
+  <h2>v2.0 已正式冻结，不再原位修改</h2>
   <div class="grid-2">
-    <div class="card green">
-      <h3>它能够证明</h3>
-      <p>程序能正确读取指定文件；建立当前标准 DH 映射；进行 Kabsch 刚体配准；执行带边界非线性最小二乘；降低内部数据误差；完成留出与稳定性验证；输出候选参数和报告。</p>
-    </div>
-    <div class="card orange">
-      <h3>它不能证明</h3>
-      <p>控制器 P1～P7 定义与代码映射完全一致；角度尺度就是实际减速比；参数可以安全写入；真实机器人独立姿态精度一定改善；机械回差、变形和温度影响已经解决。</p>
-    </div>
+    <div class="card green"><h3>最终冻结状态</h3><p class="status-pass">SOFTWARE_FROZEN</p><p>FinalRelease.zip包含Windows便携软件、冻结源码、四份技术文档、版本、manifest和SHA256校验记录。</p></div>
+    <div class="card orange"><h3>后续开发规则</h3><p>老师提出的新功能、界面修改或算法变化必须从v2.1-dev开始；不得覆盖v2.0冻结目录和同名制品。</p></div>
   </div>
-  <div class="callout limit"><b>最重要的工程纪律：</b>未经参数备份、控制柜仿真、方向与单位检查、低速小角度试验和独立激光复测，不得把结果直接写入真实机器人。</div>
+  <div class="callout"><b>最终完整发布ZIP SHA-256：</b><br><code>AAB8B133A05236E900727B49227DEF66500A3F837ED181701A0EAFBDEBDD3D20</code></div>
 </section>
 
-<section class="section" id="s20" data-title="下一步计划">
-  <div class="kicker">Next steps</div>
-  <h2>下一步不是继续压低这 50 点，而是完成真实有效性闭环</h2>
-  <div class="steps">
-    <div class="step"><div><h3>确认参数定义</h3><p>由导师或控制器资料确认 P1～P7 精确含义、符号、单位和写回位置。</p></div></div>
-    <div class="step"><div><h3>确认关节数据语义</h3><p>确认 CSV 是指令角度、反馈角度、编码器换算角度还是其他内部量。</p></div></div>
-    <div class="step"><div><h3>采集独立新姿态</h3><p>新点不得参与当前模型拟合，应覆盖不同工作空间区域和姿态。</p></div></div>
-    <div class="step"><div><h3>控制柜仿真与参数备份</h3><p>验证轴号、单位、方向、保存重启逻辑和恢复流程。</p></div></div>
-    <div class="step"><div><h3>真实机器人保守试验</h3><p>单轴、1°～5°、低速、低加速度，一人操作、一人监护，异常立即恢复原参数。</p></div></div>
-    <div class="step"><div><h3>同一批独立点 A/B 对比</h3><p>原参数与候选参数使用同一批独立姿态比较 RMS、最大误差、P95、重复性和局部恶化。</p></div></div>
+<section class="section" id="s19" data-title="结果解释边界">
+  <div class="kicker">Interpretation limits</div>
+  <h2>离线结果能够证明什么，不能证明什么</h2>
+  <div class="grid-2">
+    <div class="card green"><h3>能够证明</h3><p>三份文件可以被正确读取；模型与优化流程可复现；14参数模型在当前50点内部验证中稳定；软件可在普通Windows环境部署。</p></div>
+    <div class="card red"><h3>不能证明</h3><p>CR56控制器字段符号；只写入CR56后的真实收益；其他13个等效参数可直接写入；独立新姿态精度；真实控制器保存、重启和回退流程。</p></div>
+  </div>
+  <div class="callout limit"><b>现场验证的核心问题：</b>在其他控制器参数完全不变的情况下，只把CR56从1改为经符号确认的候选值，是否能在全新姿态上稳定降低激光测量误差？</div>
+</section>
+
+<section class="section" id="s20" data-title="现场验证目标">
+  <div class="kicker">Field validation objective</div>
+  <h2>真实机器人现场验证：从“离线候选”升级为“控制器可用参数”</h2>
+  <div class="flow"><div class="flow-node">确认字段定义</div><div class="flow-node">备份原参数</div><div class="flow-node">低速方向测试</div><div class="flow-node">设计新姿态</div><div class="flow-node">A组 CR56=1</div><div class="flow-node">B组 候选值</div><div class="flow-node">激光复测</div><div class="flow-node">统计比较</div><div class="flow-node">保留或回退</div></div>
+  <div class="callout reason"><b>实验原则：</b>现场A/B测试中，除CR56外的控制器参数、工具、靶球、负载、姿态、测量设备和停稳条件必须保持一致。</div>
+</section>
+
+<section class="section" id="s21" data-title="安全前置条件">
+  <div class="kicker">Safety gate</div>
+  <h2>任何参数写入前，先满足安全与授权条件</h2>
+  <div class="checklist">
+    <div class="check"><div><b>现场负责人授权与职责</b><br>必须由老师或具备机器人操作资格的现场工程师监督，并在测试前明确参数操作、机器人操作、激光测量、数据记录和急停处置人员；不进行无人监督参数写入。</div></div>
+    <div class="check"><div><b>急停与安全区域</b><br>确认急停有效、人员撤离运动区域、限位和防护正常。</div></div>
+    <div class="check"><div><b>低速与小角度</b><br>首次方向验证使用示教模式、低速度倍率和小角度点动。</div></div>
+    <div class="check"><div><b>明确停止条件</b><br>出现方向异常、突跳、报警、碰撞风险、保存异常或参数无法回退时立即停止。</div></div>
+  </div>
+  <div class="callout limit"><b>本HTML不是机器人安全操作授权书。</b>具体操作必须遵守控制器手册、现场SOP和指导老师要求。</div>
+</section>
+
+<section class="section" id="s22" data-title="控制器定义确认">
+  <div class="kicker">Controller semantics</div>
+  <h2>第一道现场闸门：确认CR56字段到底如何定义</h2>
+  <div class="grid-2">
+    <div class="card primary"><h3>必须确认的四个问题</h3><p>1. 控制器内部CR56数学公式；<br>2. J5、J6数值正方向；<br>3. CR56增大时J6补偿量增大还是减小；<br>4. CSV中的J6是补偿后的关节坐标还是内部轴坐标。</p></div>
+    <div class="card orange"><h3>必须确认的工程流程</h3><p>参数所在页面/文件；修改权限；是否立即生效；是否需要保存、重启或重新上使能；怎样恢复CR56=1；是否能导出完整参数备份。</p></div>
+  </div>
+  <div class="callout warn"><b>未确认时禁止写入：</b>控制器公式无法确认，或软件候选值与控制器字段的符号映射不清时，现场验证停留在准备阶段。</div>
+</section>
+
+<section class="section" id="s23" data-title="备份与回退">
+  <div class="kicker">Backup & rollback</div>
+  <h2>第二道现场闸门：先证明可以完整回退</h2>
+  <div class="timeline">
+    <div class="timeline-item"><div class="timeline-dot">A</div><div class="timeline-body"><b>导出控制器全部原参数</b><br>不仅记录CR56，还要保存机器人型号、控制器版本、日期、操作者和完整参数文件。</div></div>
+    <div class="timeline-item"><div class="timeline-dot">B</div><div class="timeline-body"><b>记录原始状态</b><br>拍照或导出CR56=1、使能状态、工具/工件坐标系、负载与相关补偿设置。</div></div>
+    <div class="timeline-item"><div class="timeline-dot">C</div><div class="timeline-body"><b>验证回退流程</b><br>在不运动机器人或安全仿真条件下，确认参数可以保存、恢复和重启后生效。</div></div>
+    <div class="timeline-item"><div class="timeline-dot">D</div><div class="timeline-body"><b>建立停止点</b><br>任何异常立即恢复CR56=1并重新加载原始备份，不继续采集。</div></div>
   </div>
 </section>
 
-<section class="section" id="s21" data-title="Q&A">
-  <div class="kicker">Q&A</div>
-  <h2>Q&amp;A</h2>
-  <details open><summary>为什么不用所有参数一起优化？</summary><p>因为部分参数与外部坐标变换或 TCP 产生近似相同的观测效果。全部开放会出现不可辨识、互相抵消和解不唯一。</p></details>
-  <details><summary>为什么 18 参数全数据更好，却不直接选 18 参数？</summary><p>参数更多必然提高训练拟合能力，但固定留出结果并没有同步改善。最终应以独立新姿态的真实复测为准。</p></details>
-  <details><summary>这个算法是不是机器学习？</summary><p>广义上属于数据驱动参数辨识，但不是神经网络。核心是物理运动学模型、刚体配准和经典数值优化。</p></details>
-  <details><summary>为什么 Kabsch 不会把所有误差都消掉？</summary><p>Kabsch 只能整体旋转和平移点云，不能改变点云内部形状。连杆长度、零位和 TCP 导致的相对几何误差仍会留下。</p></details>
-  <details><summary>为什么角度尺度不能直接叫减速比？</summary><p>在没有确认 CSV 关节角的物理语义前，只能说它是输入角度到等效模型角度的比例修正，不能认证为真实机械传动比。</p></details>
+<section class="section" id="s24" data-title="低速方向测试">
+  <div class="kicker">Direction check</div>
+  <h2>低速、小角度验证耦合方向，不在这一步追求精度</h2>
+  <div class="grid-2">
+    <div class="card teal"><h3>测试1：单独点动J6</h3><p>确认J6运动不引起J5反向变化，符合“J6不影响J5”的单向拓扑。</p></div>
+    <div class="card primary"><h3>测试2：小角度点动J5</h3><p>观察J6跟随补偿的数值与方向，确认CR56增大/减小与软件符号约定的映射。</p></div>
+  </div>
+  <div class="callout warn"><b>通过条件：</b>运动方向与控制器定义一致、无突跳、无报警、无机械干涉，且CR56=1能够完整恢复。否则停止，不进入激光A/B复测。</div>
 </section>
 
-<section class="section" id="s22" data-title="总结">
-  <div class="kicker">Conclusion</div>
-  <h2>最终总结</h2>
-  <div class="card primary" style="padding:32px">
-    <p style="font-size:24px; line-height:1.65; margin:0"><b>我们不是简单用优化器把 50 个点硬拟合到一起。</b>我们先使用标准 DH 建立可解释的机器人几何模型，用有效 TCP 表示测量靶点偏置，用 Kabsch 消除机器人基坐标系与激光坐标系的整体旋转和平移差异，再通过带边界、多起点的非线性最小二乘辨识候选运动学参数，并通过固定留出、10 次重复划分和可辨识性分析检查结果是否稳定可信。</p>
+<section class="section" id="s25" data-title="新姿态设计">
+  <div class="kicker">Pose design</div>
+  <h2>独立验证数据：至少20～30个全新姿态</h2>
+  <div class="grid-3">
+    <div class="card primary"><h3>腕部激励</h3><p>J5覆盖负、中、正角度；J6覆盖多个角度；固定J6改变J5；固定J5改变J6。</p></div>
+    <div class="card teal"><h3>工作空间覆盖</h3><p>在不同J1～J4肩肘姿态下重复腕部组合，避免所有点集中于同一局部区域。</p></div>
+    <div class="card orange"><h3>控制变量</h3><p>A1/B/A2使用完全相同的姿态、工具、靶球安装、负载、机器人安装状态、激光坐标系、停稳时间和采样顺序；除CR56外的控制器参数保持不变。</p></div>
   </div>
-  <div class="grid-3" style="margin-top:20px">
-    <div class="card"><h3>算法成果</h3><p>完整的数据—模型—配准—优化—验证链路。</p></div>
-    <div class="card"><h3>工程成果</h3><p>GUI、自动报告、Windows x64 可移植发布包。</p></div>
-    <div class="card"><h3>当前阶段</h3><p>离线内部验证通过，等待独立新姿态和真实机器人验证。</p></div>
-  </div>
-  <div class="speaker"><b>收尾口径：</b>“当前软件已经证明算法在现有数据上能够稳定运行并显著降低误差；下一阶段的核心不是继续优化界面，而是完成参数定义确认、控制柜仿真和独立激光复测。”</div>
+  <table style="margin-top:18px"><tr><th>建议分组</th><th>数量</th><th>目的</th></tr><tr><td>固定J6，扫描J5</td><td>6～8</td><td>直接激励J5→J6耦合项。</td></tr><tr><td>固定J5，扫描J6</td><td>4～6</td><td>检查J6独立运动和模型残差。</td></tr><tr><td>J5/J6组合变化</td><td>6～8</td><td>覆盖交互区域。</td></tr><tr><td>不同肩肘姿态复现</td><td>6～8</td><td>检查工作空间泛化。</td></tr></table>
 </section>
 
-<div class="footer">六轴机器人离线运动学参数标定软件 · 算法技术汇报 · 陆成洋 / 陆星宏</div>
+<section class="section" id="s26" data-title="A/B实验协议">
+  <div class="kicker">A/B protocol</div>
+  <h2>只改变CR56，才能识别它的独立贡献</h2>
+  <div class="grid-2">
+    <div class="card primary"><h3>A1：原始基线</h3><div class="metric">CR56 = 1</div><p>其他控制器参数保持当前生产/教学状态。按预定姿态采集全部激光XYZ。</p></div>
+    <div class="card green"><h3>B：符号确认后的候选设置</h3><div class="metric">控制器输入值待定义确认</div><p>软件约定下的离线候选为1.064008；0.935992仅是相反符号约定下的数学镜像，不得作为试写值。其他条件全部不变。</p></div>
+  </div>
+  <div class="callout reason"><b>推荐顺序：</b>A1基线 → B候选 → A2恢复CR56=1复测。A1、B、A2必须使用完全相同的姿态和测量条件；A2用于确认回退后是否恢复到基线水平，并排查靶球、激光坐标系或机器人状态漂移。</div>
+</section>
+
+<section class="section" id="s27" data-title="现场统计指标">
+  <div class="kicker">Metrics</div>
+  <h2>现场验收不能只看平均值</h2>
+  <table><tr><th>指标</th><th>回答的问题</th></tr><tr><td>RMS</td><td>整体误差能量是否下降。</td></tr><tr><td>平均误差 / 中位数</td><td>典型点是否改善，是否受少量异常值支配。</td></tr><tr><td>最大误差</td><td>最坏点是否变得更危险或更差。</td></tr><tr><td>P95误差</td><td>大多数高误差点是否得到控制。</td></tr><tr><td>改善点 / 恶化点数量</td><td>改善是否具有广泛性，而不是少数点拉低平均值。</td></tr><tr><td>分区统计</td><td>不同工作空间、J5区间和J6区间是否存在系统性恶化。</td></tr><tr><td>A1-B-A2重复性</td><td>结果是否来自参数，而不是时间漂移或测量状态变化。</td></tr></table>
+</section>
+
+<section class="section" id="s28" data-title="验收阈值">
+  <div class="kicker">Acceptance criteria</div>
+  <h2>建议现场阈值：必须由导师和测量系统能力共同确认</h2>
+  <div class="grid-2">
+    <div class="card green"><h3>建议接受条件</h3><p>独立姿态RMS下降幅度明显且超过测量重复性；P95不恶化；最大误差不显著恶化；多数点改善；各主要工作空间无系统性退化；两次重复实验趋势一致。</p></div>
+    <div class="card orange"><h3>可量化的建议起点（待现场确认）</h3><p>可暂用“RMS至少改善20%、改善点比例至少70%、最大误差不恶化超过10%”作为现场讨论起点；这不是老师或厂家已经批准的正式标准。最终阈值必须在测试前结合激光跟踪仪重复性、机器人重复定位精度、项目要求以及老师和工程师意见共同冻结。</p></div>
+  </div>
+  <div class="callout warn"><b>不要机械套阈值：</b>如果测量重复性本身接近改变量，统计上的20%也可能没有工程意义；现场必须先做重复测量基线。</div>
+</section>
+
+<section class="section" id="s29" data-title="决策矩阵">
+  <div class="kicker">Decision matrix</div>
+  <h2>现场结果如何转化为工程决策</h2>
+  <div class="decision">
+    <div class="accept"><h3>ACCEPT｜接受候选值</h3><p>RMS、P95、多数点和分区表现一致改善；最大误差可接受；重复实验一致；保存重启正常。</p></div>
+    <div class="rollback"><h3>ROLLBACK｜立即回退</h3><p>方向异常、机器人报警、最大误差明显恶化、局部区域系统退化、参数无法可靠保存或恢复。</p></div>
+    <div class="retest"><h3>RETEST｜重新采集</h3><p>A1与A2基线不一致、靶球位置变化、激光坐标系漂移、停稳不足、姿态对应错误或测量重复性过差。</p></div>
+    <div class="hold"><h3>HOLD｜暂缓写入</h3><p>控制器定义、符号或安全条件未确认，或改善幅度小于测量不确定度、点数与姿态覆盖不足。</p></div>
+  </div>
+</section>
+
+<section class="section" id="s30" data-title="现场执行清单">
+  <div class="kicker">On-site checklist</div>
+  <h2>现场执行清单：按闸门逐步放行</h2>
+  <div class="checklist">
+    <div class="check"><div>确认现场负责人、机器人型号、控制器版本、日期和操作者。</div></div>
+    <div class="check"><div>确认CR56公式、J5/J6正方向、参数生效与重启规则。</div></div>
+    <div class="check"><div>导出全部原始控制器参数，并验证CR56=1回退。</div></div>
+    <div class="check"><div>急停、安全区域、低速倍率、限位和负载状态检查通过。</div></div>
+    <div class="check"><div>J6单动与J5小角度耦合方向测试通过。</div></div>
+    <div class="check"><div>冻结20～30个独立姿态清单，A/B两组不允许临时改点。</div></div>
+    <div class="check"><div>完成A1基线、B候选、A2回退三轮测量。</div></div>
+    <div class="check"><div>检查CSV行对应、单位、时间、靶球和激光坐标系记录。</div></div>
+    <div class="check"><div>计算RMS、均值、中位数、最大值、P95、改善率和分区统计。</div></div>
+    <div class="check"><div>老师/工程师共同签署“保留、回退、重测或暂缓”结论。</div></div>
+  </div>
+</section>
+
+<section class="section" id="s31" data-title="最终交付物">
+  <div class="kicker">Field deliverables</div>
+  <h2>现场验证结束后必须留下可追溯证据</h2>
+  <div class="grid-3">
+    <div class="card"><h3>原始记录</h3><p>控制器备份、参数截图、机器人与激光配置、姿态清单、A1/B/A2原始CSV。</p></div>
+    <div class="card"><h3>分析结果</h3><p>逐点误差表、总体统计、分区统计、误差对比图、重复性分析和异常点说明。</p></div>
+    <div class="card"><h3>最终结论</h3><p>最终CR56、控制器符号、保存重启结果、回退验证、批准人和后续限制。</p></div>
+  </div>
+  <div class="callout"><b>版本规则：</b>现场验证数据和结论应进入独立FieldValidation目录；除非软件代码发生变化，否则不修改v2.0冻结制品。</div>
+</section>
+
+<section class="section" id="s32" data-title="下一步">
+  <div class="kicker">Next action</div>
+  <h2>下一步不是继续调模型，而是完成控制器语义确认</h2>
+  <div class="grid-2">
+    <div class="card primary"><h3>立即准备</h3><p>建立FieldValidation目录；准备控制器问题清单、备份记录表、20～30个独立姿态模板和A/B数据采集表。</p></div>
+    <div class="card orange"><h3>进入现场前</h3><p>由老师或控制器工程师明确CR56公式、符号、保存和回退流程。未确认则不写入候选值。</p></div>
+  </div>
+  <div class="callout pass"><b>当前最终状态：</b><br><span class="status-pass">SOFTWARE_FROZEN</span><br><span class="status-pending">ROBOT_CONTROLLER_VALIDATION_PENDING</span></div>
+  <div class="speaker"><b>收尾口径：</b>软件开发和离线验证已经完成；下一阶段用独立新姿态回答“只改CR56是否真实改善机器人精度”。</div>
+</section>
+
+<footer class="footer">六轴机器人离线运动学参数标定 v2.0 · CR56耦合辨识与真实机器人现场验证方案 · 2026-08-03</footer>
 </main>
+
 <script>
+(() => {
   const sections = [...document.querySelectorAll('.section')];
   const nav = document.getElementById('nav');
   const progress = document.getElementById('progress');
   const sidebar = document.getElementById('sidebar');
-  const mobileMedia = window.matchMedia('(max-width: 768px), (max-height: 500px) and (orientation: landscape)');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobileOverlay = document.getElementById('mobileOverlay');
-  const mobileMoreMenu = document.getElementById('mobileMoreMenu');
-  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-  const mobileMoreBtn = document.getElementById('mobileMoreBtn');
-  const mobilePrevBtn = document.getElementById('mobilePrevBtn');
-  const mobileNextBtn = document.getElementById('mobileNextBtn');
+  const mobileMore = document.getElementById('mobileMoreMenu');
   const mobileTopPage = document.getElementById('mobileTopPage');
   const mobileBottomPage = document.getElementById('mobileBottomPage');
-  const desktopPresentBtn = document.getElementById('presentBtn');
-  const desktopThemeBtn = document.getElementById('themeBtn');
-  const desktopFullBtn = document.getElementById('fullBtn');
-  const mobilePresentBtn = document.getElementById('mobilePresentBtn');
-  const mobileThemeBtn = document.getElementById('mobileThemeBtn');
-  const mobileFullBtn = document.getElementById('mobileFullBtn');
-  let currentIndex = 0;
-  let navigationTarget = null;
-  let navigationTimer = null;
-  let lastFocusedElement = null;
-  let touchStart = null;
+  const topStatus = document.getElementById('topStatus');
+  let current = 0;
 
-  function getHashIndex() {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    return sections.findIndex(section => section.id === id);
-  }
-
-  const initialHashIndex = getHashIndex();
-  if (initialHashIndex >= 0) currentIndex = initialHashIndex;
-
-  sections.forEach((s, i) => {
+  sections.forEach((section, index) => {
     const a = document.createElement('a');
-    a.href = '#' + s.id;
     a.className = 'nav-link';
-    a.innerHTML = `<span class="nav-no">${String(i).padStart(2,'0')}</span><span>${s.dataset.title}</span>`;
-    a.addEventListener('click', event => {
+    a.href = `#${section.id}`;
+    a.innerHTML = `<span class="nav-no">${String(index).padStart(2, '0')}</span><span>${section.dataset.title}</span>`;
+    a.addEventListener('click', (event) => {
       event.preventDefault();
-      closeAllOverlays(false);
-      navigateTo(i, { historyMode: 'push' });
+      history.replaceState(null, '', `#${section.id}`);
+      section.scrollIntoView({ behavior: 'instant', block: 'start' });
+      updateCurrent(index);
+      closePanels();
     });
     nav.appendChild(a);
   });
-  const links = [...document.querySelectorAll('.nav-link')];
+  const navLinks = [...document.querySelectorAll('.nav-link')];
 
-  function pageLabel(index) {
-    return `${index}/${sections.length}`;
+  function updateCurrent(index) {
+    current = Math.max(0, Math.min(sections.length - 1, index));
+    navLinks.forEach((link, i) => link.classList.toggle('active', i === current));
+    const page = `${current + 1}/${sections.length}`;
+    mobileTopPage.textContent = page;
+    mobileBottomPage.textContent = page;
+    document.getElementById('prevBtn').disabled = current === 0;
+    document.getElementById('nextBtn').disabled = current === sections.length - 1;
+    document.getElementById('mobilePrevBtn').disabled = current === 0;
+    document.getElementById('mobileNextBtn').disabled = current === sections.length - 1;
+    topStatus.textContent = sections[current].dataset.title;
   }
-
-  function updateNavigationState(index, { replaceHash = false } = {}) {
-    currentIndex = Math.min(sections.length - 1, Math.max(0, index));
-    links.forEach((link, i) => {
-      const active = i === currentIndex;
-      link.classList.toggle('active', active);
-      if (active) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
-
-    const label = pageLabel(currentIndex);
-    mobileTopPage.textContent = label;
-    mobileBottomPage.textContent = label;
-    mobileTopPage.setAttribute('aria-label', `章节编号 ${currentIndex}，共 ${sections.length} 页`);
-    mobileBottomPage.setAttribute('aria-label', `章节编号 ${currentIndex}，共 ${sections.length} 页`);
-    mobilePrevBtn.disabled = currentIndex === 0;
-    mobileNextBtn.disabled = currentIndex === sections.length - 1;
-
-    if (replaceHash) {
-      const nextHash = '#' + sections[currentIndex].id;
-      if (window.location.hash !== nextHash && !(currentIndex === 0 && !window.location.hash)) {
-        history.replaceState({ section: sections[currentIndex].id }, '', nextHash);
-      }
-    }
-  }
-
-  function navigateTo(index, { historyMode = 'push', behavior } = {}) {
-    const targetIndex = Math.min(sections.length - 1, Math.max(0, index));
-    const target = sections[targetIndex];
-    const nextHash = '#' + target.id;
-    const scrollBehavior = behavior || (reducedMotion.matches ? 'auto' : 'smooth');
-    navigationTarget = targetIndex;
-    window.clearTimeout(navigationTimer);
-    updateNavigationState(targetIndex);
-
-    if (historyMode === 'push' && window.location.hash !== nextHash) {
-      history.pushState({ section: target.id }, '', nextHash);
-    } else if (historyMode === 'replace' && window.location.hash !== nextHash) {
-      history.replaceState({ section: target.id }, '', nextHash);
-    }
-
-    target.scrollIntoView({
-      behavior: scrollBehavior,
-      block: 'start'
-    });
-    navigationTimer = window.setTimeout(() => {
-      navigationTarget = null;
-      updateNavigationState(targetIndex);
-    }, scrollBehavior === 'smooth' ? 1800 : 0);
-  }
-
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting && navigationTarget === null) {
-        updateNavigationState(sections.indexOf(e.target), { replaceHash: true });
-      }
-    });
-  }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
-  sections.forEach(s => observer.observe(s));
 
   function go(delta) {
-    navigateTo(currentIndex + delta, { historyMode: 'push' });
+    const next = Math.max(0, Math.min(sections.length - 1, current + delta));
+    history.replaceState(null, '', `#${sections[next].id}`);
+    sections[next].scrollIntoView({ behavior: 'instant', block: 'start' });
+    updateCurrent(next);
   }
 
-  document.getElementById('prevBtn').onclick = () => go(-1);
-  document.getElementById('nextBtn').onclick = () => go(1);
-  mobilePrevBtn.onclick = () => go(-1);
-  mobileNextBtn.onclick = () => go(1);
-
-  function syncOverlayState() {
-    const drawerOpen = document.body.classList.contains('menu-open');
-    const moreOpen = document.body.classList.contains('mobile-more-open');
-    const anyOpen = drawerOpen || moreOpen;
-    mobileOverlay.hidden = !anyOpen;
-    document.body.classList.toggle('modal-open', anyOpen);
-    mobileMenuBtn.setAttribute('aria-expanded', String(drawerOpen));
-    mobileMoreBtn.setAttribute('aria-expanded', String(moreOpen));
-    sidebar.setAttribute('aria-hidden', String(mobileMedia.matches && !drawerOpen));
+  function setMenu(open) {
+    document.body.classList.toggle('menu-open', open);
+    document.getElementById('mobileMenuBtn').setAttribute('aria-expanded', String(open));
+    mobileOverlay.hidden = !(open || document.body.classList.contains('more-open'));
   }
-
-  function openDrawer() {
-    closeMore(false);
-    lastFocusedElement = document.activeElement;
-    document.body.classList.add('menu-open');
-    sidebar.setAttribute('role', 'dialog');
-    sidebar.setAttribute('aria-modal', 'true');
-    sidebar.setAttribute('aria-label', '汇报目录');
-    syncOverlayState();
-    window.setTimeout(() => document.getElementById('drawerCloseBtn').focus({ preventScroll: true }), 260);
+  function setMore(open) {
+    document.body.classList.toggle('more-open', open);
+    mobileMore.hidden = !open;
+    document.getElementById('mobileMoreBtn').setAttribute('aria-expanded', String(open));
+    mobileOverlay.hidden = !(open || document.body.classList.contains('menu-open'));
   }
-
-  function closeDrawer(restoreFocus = true) {
-    const wasOpen = document.body.classList.contains('menu-open');
-    document.body.classList.remove('menu-open');
-    sidebar.removeAttribute('role');
-    sidebar.removeAttribute('aria-modal');
-    sidebar.removeAttribute('aria-label');
-    syncOverlayState();
-    if (wasOpen && restoreFocus && lastFocusedElement instanceof HTMLElement) lastFocusedElement.focus();
-  }
-
-  function openMore() {
-    closeDrawer(false);
-    lastFocusedElement = document.activeElement;
-    mobileMoreMenu.hidden = false;
-    document.body.classList.add('mobile-more-open');
-    syncOverlayState();
-    window.setTimeout(() => document.getElementById('mobileMoreCloseBtn').focus({ preventScroll: true }), 160);
-  }
-
-  function closeMore(restoreFocus = true) {
-    const wasOpen = document.body.classList.contains('mobile-more-open');
-    document.body.classList.remove('mobile-more-open');
-    mobileMoreMenu.hidden = true;
-    syncOverlayState();
-    if (wasOpen && restoreFocus && lastFocusedElement instanceof HTMLElement) lastFocusedElement.focus();
-  }
-
-  function closeAllOverlays(restoreFocus = true) {
-    const restoreTarget = lastFocusedElement;
-    closeDrawer(false);
-    closeMore(false);
-    if (restoreFocus && restoreTarget instanceof HTMLElement) restoreTarget.focus();
-  }
-
-  mobileMenuBtn.onclick = openDrawer;
-  document.getElementById('drawerCloseBtn').onclick = () => closeDrawer();
-  mobileMoreBtn.onclick = openMore;
-  document.getElementById('mobileMoreCloseBtn').onclick = () => closeMore();
-  mobileOverlay.onclick = () => closeAllOverlays();
-  document.getElementById('menuBtn').onclick = () => {
-    if (mobileMedia.matches) openDrawer();
-    else document.body.classList.toggle('menu-open');
-  };
-
-  function setPresentation(enabled) {
-    document.body.classList.toggle('presentation', enabled);
-    desktopPresentBtn.textContent = enabled ? '阅读模式' : '演示模式';
-    mobilePresentBtn.querySelector('.mobile-action-label').textContent = enabled ? '阅读模式' : '演示模式';
-    document.getElementById('mobilePresentStatus').textContent = enabled ? '当前：演示模式' : '当前：阅读模式';
-    sections[currentIndex].scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
-  }
-
-  desktopPresentBtn.onclick = () => setPresentation(!document.body.classList.contains('presentation'));
-  mobilePresentBtn.onclick = () => {
-    setPresentation(!document.body.classList.contains('presentation'));
-    closeMore();
-  };
-
-  function setTheme(theme) {
-    const dark = theme === 'dark';
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    desktopThemeBtn.textContent = dark ? '浅色' : '深色';
-    document.getElementById('mobileThemeLabel').textContent = dark ? '切换为浅色' : '切换为深色';
-    document.getElementById('mobileThemeStatus').textContent = dark ? '当前：深色' : '当前：浅色';
-  }
+  function closePanels() { setMenu(false); setMore(false); }
 
   function toggleTheme() {
-    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    const dark = document.documentElement.dataset.theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    document.getElementById('themeBtn').textContent = dark ? '深色' : '浅色';
+    document.getElementById('mobileThemeLabel').textContent = dark ? '切换为深色' : '切换为浅色';
+    document.getElementById('mobileThemeStatus').textContent = dark ? '当前：浅色' : '当前：深色';
+    localStorage.setItem('robot-report-theme', document.documentElement.dataset.theme);
   }
-
-  desktopThemeBtn.onclick = toggleTheme;
-  mobileThemeBtn.onclick = toggleTheme;
-  setTheme('dark');
-
-  function fullscreenSupported() {
-    return Boolean(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  function togglePresentation() {
+    document.body.classList.toggle('presentation');
+    const active = document.body.classList.contains('presentation');
+    document.getElementById('presentBtn').textContent = active ? '阅读模式' : '演示模式';
+    document.getElementById('mobilePresentStatus').textContent = active ? '当前：演示模式' : '当前：阅读模式';
+    closePanels();
   }
-
   async function toggleFullscreen() {
     try {
-      const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
-      if (fullscreenElement) {
-        const exit = document.exitFullscreen || document.webkitExitFullscreen;
-        if (exit) await exit.call(document);
-      } else {
-        const request = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-        if (request) await request.call(document.documentElement);
-      }
-    } catch (error) {
-      console.info('Fullscreen is unavailable in this browser context.', error);
-    }
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (_) {}
+    closePanels();
   }
 
-  function updateFullscreenState() {
-    const fullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    desktopFullBtn.textContent = fullscreen ? '退出全屏' : '全屏';
-    mobileFullBtn.querySelector('.mobile-action-label').textContent = fullscreen ? '退出全屏' : '全屏';
-    document.getElementById('mobileFullStatus').textContent = fullscreen ? '当前：全屏显示' : '进入全屏显示';
-  }
+  document.getElementById('prevBtn').addEventListener('click', () => go(-1));
+  document.getElementById('nextBtn').addEventListener('click', () => go(1));
+  document.getElementById('mobilePrevBtn').addEventListener('click', () => go(-1));
+  document.getElementById('mobileNextBtn').addEventListener('click', () => go(1));
+  document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+  document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
+  document.getElementById('presentBtn').addEventListener('click', togglePresentation);
+  document.getElementById('mobilePresentBtn').addEventListener('click', togglePresentation);
+  document.getElementById('fullBtn').addEventListener('click', toggleFullscreen);
+  document.getElementById('mobileFullBtn').addEventListener('click', toggleFullscreen);
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('mobilePrintBtn').addEventListener('click', () => { closePanels(); window.print(); });
+  document.getElementById('mobileMenuBtn').addEventListener('click', () => { setMore(false); setMenu(!document.body.classList.contains('menu-open')); });
+  document.getElementById('drawerCloseBtn').addEventListener('click', () => setMenu(false));
+  document.getElementById('mobileMoreBtn').addEventListener('click', () => { setMenu(false); setMore(!document.body.classList.contains('more-open')); });
+  document.getElementById('mobileMoreCloseBtn').addEventListener('click', () => setMore(false));
+  mobileOverlay.addEventListener('click', closePanels);
 
-  if (!fullscreenSupported()) {
-    desktopFullBtn.disabled = true;
-    desktopFullBtn.title = '当前浏览器不支持网页全屏';
-    mobileFullBtn.disabled = true;
-    document.getElementById('mobileFullStatus').textContent = '当前浏览器不支持';
-  } else {
-    desktopFullBtn.onclick = toggleFullscreen;
-    mobileFullBtn.onclick = toggleFullscreen;
-  }
-  document.addEventListener('fullscreenchange', updateFullscreenState);
-  document.addEventListener('webkitfullscreenchange', updateFullscreenState);
-  document.getElementById('mobilePrintBtn').onclick = () => {
-    closeMore(false);
-    window.setTimeout(() => window.print(), 0);
-  };
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') go(1);
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') go(-1);
+    if (event.key === 'Escape') closePanels();
+  });
+
+  const observer = new IntersectionObserver(entries => {
+    const visible = entries.filter(e => e.isIntersecting).sort((a,b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (visible) updateCurrent(sections.indexOf(visible.target));
+  }, { threshold: [0.2, 0.45, 0.7], rootMargin: '-10% 0px -55% 0px' });
+  sections.forEach(section => observer.observe(section));
 
   window.addEventListener('scroll', () => {
-    const h = document.documentElement.scrollHeight - innerHeight;
-    progress.style.width = (h > 0 ? scrollY / h * 100 : 0) + '%';
-  });
-
-  function trapFocus(event, container) {
-    const focusable = [...container.querySelectorAll('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')]
-      .filter(element => !element.hidden && element.getClientRects().length);
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  window.addEventListener('keydown', e => {
-    if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
-    if (e.key === 'Escape') {
-      closeAllOverlays();
-      return;
-    }
-    if (e.key === 'Tab' && document.body.classList.contains('menu-open')) {
-      trapFocus(e, sidebar);
-      return;
-    }
-    if (e.key === 'Tab' && document.body.classList.contains('mobile-more-open')) {
-      trapFocus(e, mobileMoreMenu);
-      return;
-    }
-    if (document.body.classList.contains('modal-open')) return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
-    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
-    if (e.key.toLowerCase() === 'p') desktopPresentBtn.click();
-    if (e.key.toLowerCase() === 'f' && !desktopFullBtn.disabled) desktopFullBtn.click();
-  });
-
-  document.querySelector('.content').addEventListener('touchstart', event => {
-    if (event.touches.length !== 1 || document.body.classList.contains('modal-open')) return;
-    touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    const total = document.documentElement.scrollHeight - innerHeight;
+    progress.style.width = `${total > 0 ? (scrollY / total) * 100 : 0}%`;
   }, { passive: true });
 
-  document.querySelector('.content').addEventListener('touchend', event => {
-    if (!touchStart || event.changedTouches.length !== 1) return;
-    const dx = event.changedTouches[0].clientX - touchStart.x;
-    const dy = event.changedTouches[0].clientY - touchStart.y;
-    touchStart = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.35) go(dx < 0 ? 1 : -1);
-  }, { passive: true });
-
-  function handleHistoryNavigation() {
-    const index = getHashIndex();
-    navigateTo(index >= 0 ? index : 0, { historyMode: 'none', behavior: 'auto' });
-  }
-
-  window.addEventListener('popstate', handleHistoryNavigation);
-  window.addEventListener('hashchange', handleHistoryNavigation);
-  mobileMedia.addEventListener('change', () => {
-    closeAllOverlays(false);
-    syncOverlayState();
-  });
-
-  updateNavigationState(currentIndex);
-  syncOverlayState();
-  if (initialHashIndex >= 0) {
-    window.requestAnimationFrame(() => {
-      sections[initialHashIndex].scrollIntoView({ behavior: 'auto', block: 'start' });
-    });
-  }
+  const savedTheme = localStorage.getItem('robot-report-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  document.getElementById('themeBtn').textContent = isDark ? '浅色' : '深色';
+  document.getElementById('mobileThemeLabel').textContent = isDark ? '切换为浅色' : '切换为深色';
+  document.getElementById('mobileThemeStatus').textContent = isDark ? '当前：深色' : '当前：浅色';
+  updateCurrent(0);
+})();
 </script>
 </body>
 </html>
